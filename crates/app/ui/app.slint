@@ -207,6 +207,28 @@ export component AppWindow inherits Window {
                     return accept;
                 }
             }
+            if !root.show-command-palette && !root.show-quick-add-modal && !root.show-new-project-modal && !root.show-onboarding && !root.show-level-up {
+                if event.text == " " {
+                    root.shortcut-triggered("toggle_selected");
+                    return accept;
+                }
+                if event.text == "j" || event.text == Key.DownArrow {
+                    root.shortcut-triggered("select_next");
+                    return accept;
+                }
+                if event.text == "k" || event.text == Key.UpArrow {
+                    root.shortcut-triggered("select_prev");
+                    return accept;
+                }
+                if event.text == "e" {
+                    root.shortcut-triggered("edit_selected");
+                    return accept;
+                }
+                if event.text == "f" {
+                    root.shortcut-triggered("focus_selected");
+                    return accept;
+                }
+            }
             return reject;
         }
 

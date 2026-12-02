@@ -603,10 +603,80 @@ impl AppController {
         // Keyboard shortcuts from Slint FocusScope
         {
             let tx = tx.clone();
-            app.on_shortcut_triggered(move |action| {
-                if action == "undo" {
+            let weak = app.as_weak();
+            let st = state.clone();
+            app.on_shortcut_triggered(move |action| match action.as_str() {
+                "undo" => {
                     let _ = tx.send(DbCommand::UndoLast);
                 }
+                "toggle_selected" => {
+                    let sel = st.borrow().selected_task_id.clone();
+                    if !sel.is_empty() {
+                        let _ = tx.send(DbCommand::ToggleTask { task_id: sel });
+                    }
+                }
+                "edit_selected" => {
+                    if let Some(a) = weak.upgrade() {
+                        let sel = st.borrow().selected_task_id.clone();
+                        if !sel.is_empty() {
+                            a.set_drawer_open(true);
+                            if let Some(ref snap) = st.borrow().snapshot {
+                                populate_detail_drawer(&a, snap, &sel);
+                            }
+                        }
+                    }
+                }
+                "focus_selected" => {
+                    let sel = st.borrow().selected_task_id.clone();
+                    if !sel.is_empty() {
+                        let title = st
+                            .borrow()
+                            .snapshot
+                            .as_ref()
+                            .and_then(|s| s.tasks.iter().find(|t| t.id == sel))
+                            .map(|t| t.title.clone())
+                            .unwrap_or_default();
+                        {
+                            let mut guard = st.borrow_mut();
+                            guard.focus.linked_task_id = Some(sel);
+                            guard.focus.linked_task_title = title.clone();
+                        }
+                        if let Some(a) = weak.upgrade() {
+                            a.set_focus_linked_title(title.into());
+                            a.set_active_route(5);
+                        }
+                    }
+                }
+                "select_next" | "select_prev" => {
+                    let next_id = {
+                        let guard = st.borrow();
+                        guard.snapshot.as_ref().and_then(|snap| {
+                            let open_ids: Vec<&str> = snap
+                                .tasks
+                                .iter()
+                                .filter(|t| t.parent_id.is_none() && t.status == TaskStatus::Open)
+                                .map(|t| t.id.as_str())
+                                .collect();
+                            if open_ids.is_empty() {
+                                return None;
+                            }
+                            let idx = open_ids.iter().position(|id| *id == guard.selected_task_id);
+                            let new_idx = match (idx, action.as_str()) {
+                                (Some(i), "select_next") => (i + 1).min(open_ids.len() - 1),
+                                (Some(i), _) => i.saturating_sub(1),
+                                (None, _) => 0,
+                            };
+                            Some(open_ids[new_idx].to_string())
+                        })
+                    };
+                    if let Some(id) = next_id {
+                        st.borrow_mut().selected_task_id = id.clone();
+                        if let Some(a) = weak.upgrade() {
+                            a.set_selected_task_id(id.into());
+                        }
+                    }
+                }
+                _ => {}
             });
         }
 
