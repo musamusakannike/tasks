@@ -126,4 +126,4 @@ Releases are ad-hoc signed without a paid Apple Developer ID. On first launch, m
 | Cold start | `< 500 ms` | Pure native Rust binary + local SQLite + zero webview/JS runtime |
 | Idle RAM | `< 80 MB` | Native Slint (`winit` + `femtovg`) with zero Chromium/WebView overhead |
 | Idle CPU | `~0%` | Zero always-running animation loops; timers run only during active Focus, 900 ms XP float, 2.2 s confetti burst, or 5 s toast |
-| Per-arch release binary | `< 20 MB` | Built with `lto = "fat"`, `codegen-units = 1`, `strip = true`, `panic = "abort"`, `opt-level = 3`, `default-features = false` on Slint (verified in Release CI) |
+| Per-arch release binary | `< 20 MB` | **17 MB (`arm64`) / 18 MB (`x86_64`)** measured on `v0.1.0` CI (`Codiac-Tasks-0.1.0-macos-universal.dmg`: **19 MB**, `.zip`: **18 MB**) |
