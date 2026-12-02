@@ -8,7 +8,7 @@ pub enum SoundEffect {
     FocusEnd,
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 pub fn play(effect: SoundEffect, enabled: bool, volume: f32) {
     if !enabled || volume <= 0.01 {
         return;
@@ -32,7 +32,7 @@ pub fn play(effect: SoundEffect, enabled: bool, volume: f32) {
     });
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub fn play(_effect: SoundEffect, _enabled: bool, _volume: f32) {
-    // No-op on non-macOS builds without audio backend; chimes bundled for macOS target.
+    // No-op on Linux builds without ALSA audio backend.
 }

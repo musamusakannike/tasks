@@ -28,14 +28,14 @@ pub fn send_notification(enabled: bool, title: &str, body: &str) {
 
 /// Holds platform tray + global hotkey handles so they stay alive for the app's lifetime.
 pub struct DesktopHandles {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     _tray: Option<tray_icon::TrayIcon>,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     _hotkey_manager: Option<global_hotkey::GlobalHotKeyManager>,
 }
 
 impl DesktopHandles {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     pub fn init(tx: Sender<DesktopEvent>) -> Self {
         use global_hotkey::hotkey::{Code, HotKey, Modifiers};
         use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager};
@@ -98,10 +98,15 @@ impl DesktopHandles {
             }
         }));
 
-        // 2. Global hotkey: Cmd+Shift+Space
+        // 2. Global hotkey: Cmd+Shift+Space on macOS, Ctrl+Shift+Space on Windows
         let hotkey_manager = GlobalHotKeyManager::new().ok();
         if let Some(ref mgr) = hotkey_manager {
-            let hk = HotKey::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::Space);
+            #[cfg(target_os = "macos")]
+            let mods = Modifiers::SUPER | Modifiers::SHIFT;
+            #[cfg(target_os = "windows")]
+            let mods = Modifiers::CONTROL | Modifiers::SHIFT;
+
+            let hk = HotKey::new(Some(mods), Code::Space);
             let hk_id = hk.id();
             if mgr.register(hk).is_ok() {
                 GlobalHotKeyEvent::set_event_handler(Some(move |ev: GlobalHotKeyEvent| {
@@ -118,7 +123,7 @@ impl DesktopHandles {
         }
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     pub fn init(_tx: Sender<DesktopEvent>) -> Self {
         Self {}
     }

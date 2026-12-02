@@ -680,8 +680,8 @@ impl AppController {
             });
         }
 
-        // Poll desktop tray / hotkey events on macOS (non-blocking channel)
-        #[cfg(target_os = "macos")]
+        // Poll desktop tray / hotkey events on macOS & Windows (non-blocking channel)
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
         {
             let weak = app.as_weak();
             let st_desk = state.clone();
@@ -711,7 +711,7 @@ impl AppController {
                 }
             });
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let _ = desktop_rx;
 
         // Kick off initial DB load

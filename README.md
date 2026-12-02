@@ -90,32 +90,41 @@ cargo test --workspace
 
 ---
 
-## Release Process (macOS Universal)
+## Release Process (macOS, Linux, Windows)
 
-Tagging a version triggers `.github/workflows/release.yml` on `macos-latest`:
+Tagging a version triggers `.github/workflows/release.yml` across `macos-latest`, `ubuntu-latest`, and `windows-latest`:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.1.1
+git push origin v0.1.1
 ```
 
-The workflow:
-1. Builds release binaries for both `aarch64-apple-darwin` (Apple Silicon) and `x86_64-apple-darwin` (Intel).
-2. Combines them with `lipo -create` into a single universal binary and verifies with `lipo -info`.
-3. Runs `packaging/macos/build.sh` to assemble `Codiac Tasks.app`, ad-hoc sign it, and generate `Codiac-Tasks-<version>-macos-universal.dmg` and `.zip`.
-4. Uploads build artifacts and publishes a GitHub Release.
+The workflow builds and publishes a unified GitHub Release containing:
+- **macOS (Universal — Apple Silicon + Intel):** `Codiac-Tasks-<ver>-macos-universal.dmg` and `.zip`
+- **Linux (`x86_64`):** `Codiac-Tasks-<ver>-linux-x86_64.deb` (Debian/Ubuntu) and `.tar.gz` (portable + `install.sh`)
+- **Windows (`x86_64`):** `Codiac-Tasks-<ver>-windows-x86_64.zip` (portable `codiac-tasks.exe`)
 
 ---
 
-## First Launch on macOS (Unsigned / Ad-hoc Signed)
+## Installation Notes
 
-Releases are ad-hoc signed without a paid Apple Developer ID. On first launch, macOS Gatekeeper may display an unverified developer prompt. Open the app using either method:
-
+### macOS (Unsigned / Ad-hoc Signed)
+Because releases are ad-hoc signed without a paid Apple Developer ID, macOS Gatekeeper may warn on first launch. Open using either method:
 - **Option 1 (Finder):** Right-click `Codiac Tasks.app` → **Open** → **Open**.
 - **Option 2 (Terminal):** Clear the quarantine attribute:
   ```bash
   xattr -dr com.apple.quarantine "/Applications/Codiac Tasks.app"
   ```
+
+### Linux (`x86_64`)
+- **Debian / Ubuntu (`.deb`):**
+  ```bash
+  sudo apt install ./Codiac-Tasks-0.1.1-linux-x86_64.deb
+  ```
+- **Portable archive (`.tar.gz`):** Extract and run `./codiac-tasks`, or run `./install.sh` to install to `~/.local/bin` and register the desktop entry.
+
+### Windows (`x86_64`)
+- Extract `Codiac-Tasks-0.1.1-windows-x86_64.zip` and run `codiac-tasks.exe`. If Windows SmartScreen prompts on an unsigned binary, click **More info** → **Run anyway**.
 
 ---
 

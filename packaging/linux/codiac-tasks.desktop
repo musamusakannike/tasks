@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Codiac Tasks
+Comment=Lightweight, gamified productivity desktop app
+Exec=codiac-tasks
+Icon=codiac-tasks
+Terminal=false
+Categories=Office;Utility;
+Keywords=tasks;todo;productivity;pomodoro;focus;
+StartupWMClass=codiac-tasks

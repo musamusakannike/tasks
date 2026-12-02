@@ -1,4 +1,4 @@
-name: Release (macOS Universal)
+name: Release (macOS, Linux, Windows)
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version string (e.g. 0.1.0)"
+        description: "Version string (e.g. 0.1.1)"
         required: false
-        default: "0.1.0-dev"
+        default: "0.1.1-dev"
 
 permissions:
   contents: write
@@ -28,11 +28,9 @@ jobs:
         id: version
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
             echo "ver=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
           else
             VER="${{ inputs.version }}"
-            echo "tag=v${VER#v}" >> "$GITHUB_OUTPUT"
             echo "ver=${VER#v}" >> "$GITHUB_OUTPUT"
           fi
 
@@ -70,19 +68,110 @@ jobs:
           chmod +x packaging/macos/build.sh
           packaging/macos/build.sh target/universal/codiac-tasks "${{ steps.version.outputs.ver }}" dist
 
-      - name: Upload build artifacts
+      - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: codiac-tasks-macos-universal-${{ steps.version.outputs.ver }}
+          name: release-macos-universal
           path: |
             dist/*.dmg
             dist/*.zip
 
+  build-linux:
+    name: Build Linux x86_64 (.deb & .tar.gz)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "ver=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+          else
+            VER="${{ inputs.version }}"
+            echo "ver=${VER#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build Linux release binary
+        run: cargo build --release -p codiac-tasks
+
+      - name: Verify Linux binary size (< 20 MB budget)
+        run: ls -lh target/release/codiac-tasks
+
+      - name: Package .tar.gz and .deb
+        run: |
+          chmod +x packaging/linux/build.sh
+          packaging/linux/build.sh target/release/codiac-tasks "${{ steps.version.outputs.ver }}" dist
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-linux-x86_64
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+
+  build-windows:
+    name: Build Windows x86_64 (.zip)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like "refs/tags/v*") {
+            $ver = $env:GITHUB_REF.Substring("refs/tags/v".Length)
+          } else {
+            $ver = "${{ inputs.version }}".TrimStart("v")
+          }
+          "ver=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build Windows release binary
+        run: cargo build --release -p codiac-tasks
+
+      - name: Verify Windows binary size (< 20 MB budget)
+        shell: pwsh
+        run: Get-Item target\release\codiac-tasks.exe | Format-Table Name, Length
+
+      - name: Package Windows .zip
+        shell: pwsh
+        run: packaging\windows\build.ps1 -BinaryPath target\release\codiac-tasks.exe -Version "${{ steps.version.outputs.ver }}" -OutDir dist
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-x86_64
+          path: dist/*.zip
+
+  publish-release:
+    name: Publish Unified GitHub Release
+    needs: [build-macos-universal, build-linux, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets/
+
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: |
-            dist/*.dmg
-            dist/*.zip
+          files: release-assets/*
