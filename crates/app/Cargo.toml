@@ -11,12 +11,17 @@ chrono.workspace = true
 codiac-core = { path = "../core" }
 codiac-storage = { path = "../storage" }
 directories.workspace = true
-serde.workspace = true
+notify-rust = "4"
 serde_json.workspace = true
 slint = { version = "1.19", default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility", "compat-1-2"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 uuid.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+global-hotkey = "0.7"
+rodio = { version = "0.20", default-features = false, features = ["wav"] }
+tray-icon = "0.20"
 
 [build-dependencies]
 slint-build = "1.19"
