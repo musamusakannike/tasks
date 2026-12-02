@@ -1,0 +1,252 @@
+[
+  {
+    "id": "first_blood",
+    "title": "First Launch",
+    "description": "Complete your very first task.",
+    "rarity": "common",
+    "target": 1,
+    "xp_reward": 25,
+    "hidden": false,
+    "icon": "sparkles"
+  },
+  {
+    "id": "tasks_10",
+    "title": "Getting Orbit",
+    "description": "Complete 10 tasks.",
+    "rarity": "common",
+    "target": 10,
+    "xp_reward": 40,
+    "hidden": false,
+    "icon": "check"
+  },
+  {
+    "id": "tasks_50",
+    "title": "Steady Thrusters",
+    "description": "Complete 50 tasks.",
+    "rarity": "rare",
+    "target": 50,
+    "xp_reward": 100,
+    "hidden": false,
+    "icon": "check"
+  },
+  {
+    "id": "tasks_100",
+    "title": "Centurion",
+    "description": "Complete 100 tasks.",
+    "rarity": "epic",
+    "target": 100,
+    "xp_reward": 200,
+    "hidden": false,
+    "icon": "trophy"
+  },
+  {
+    "id": "tasks_500",
+    "title": "Starfarer",
+    "description": "Complete 500 tasks.",
+    "rarity": "legendary",
+    "target": 500,
+    "xp_reward": 500,
+    "hidden": false,
+    "icon": "trophy"
+  },
+  {
+    "id": "streak_3",
+    "title": "Spark",
+    "description": "Reach a 3-day streak.",
+    "rarity": "common",
+    "target": 3,
+    "xp_reward": 30,
+    "hidden": false,
+    "icon": "flame"
+  },
+  {
+    "id": "streak_7",
+    "title": "Weekly Flame",
+    "description": "Maintain a 7-day streak.",
+    "rarity": "rare",
+    "target": 7,
+    "xp_reward": 80,
+    "hidden": false,
+    "icon": "flame"
+  },
+  {
+    "id": "streak_30",
+    "title": "Lunar Cycle",
+    "description": "Maintain a 30-day streak.",
+    "rarity": "epic",
+    "target": 30,
+    "xp_reward": 250,
+    "hidden": false,
+    "icon": "flame"
+  },
+  {
+    "id": "streak_100",
+    "title": "Eternal Sun",
+    "description": "Maintain a 100-day streak.",
+    "rarity": "legendary",
+    "target": 100,
+    "xp_reward": 600,
+    "hidden": false,
+    "icon": "flame"
+  },
+  {
+    "id": "focus_first",
+    "title": "Deep Dive",
+    "description": "Complete your first focus session.",
+    "rarity": "common",
+    "target": 1,
+    "xp_reward": 25,
+    "hidden": false,
+    "icon": "focus"
+  },
+  {
+    "id": "focus_10",
+    "title": "Flow State",
+    "description": "Complete 10 focus sessions.",
+    "rarity": "rare",
+    "target": 10,
+    "xp_reward": 100,
+    "hidden": false,
+    "icon": "focus"
+  },
+  {
+    "id": "focus_marathon",
+    "title": "Focus Marathon",
+    "description": "Accumulate 120 focused minutes in a single day.",
+    "rarity": "epic",
+    "target": 120,
+    "xp_reward": 180,
+    "hidden": false,
+    "icon": "focus"
+  },
+  {
+    "id": "focus_1000_min",
+    "title": "Time Lord",
+    "description": "Log 1,000 total focused minutes.",
+    "rarity": "legendary",
+    "target": 1000,
+    "xp_reward": 400,
+    "hidden": false,
+    "icon": "clock"
+  },
+  {
+    "id": "p1_slayer",
+    "title": "Boss Fight",
+    "description": "Complete 10 P1 priority tasks.",
+    "rarity": "rare",
+    "target": 10,
+    "xp_reward": 120,
+    "hidden": false,
+    "icon": "flag"
+  },
+  {
+    "id": "quest_hunter",
+    "title": "Quest Hunter",
+    "description": "Complete 15 daily quests.",
+    "rarity": "rare",
+    "target": 15,
+    "xp_reward": 120,
+    "hidden": false,
+    "icon": "quests"
+  },
+  {
+    "id": "quest_sweep",
+    "title": "Clean Sweep",
+    "description": "Complete all 3 daily quests in a single day.",
+    "rarity": "rare",
+    "target": 3,
+    "xp_reward": 100,
+    "hidden": false,
+    "icon": "quests"
+  },
+  {
+    "id": "level_5",
+    "title": "Navigator",
+    "description": "Reach Level 5.",
+    "rarity": "common",
+    "target": 5,
+    "xp_reward": 50,
+    "hidden": false,
+    "icon": "sparkles"
+  },
+  {
+    "id": "level_15",
+    "title": "Astronomer",
+    "description": "Reach Level 15.",
+    "rarity": "epic",
+    "target": 15,
+    "xp_reward": 200,
+    "hidden": false,
+    "icon": "sparkles"
+  },
+  {
+    "id": "level_30",
+    "title": "Supernova",
+    "description": "Reach Level 30.",
+    "rarity": "legendary",
+    "target": 30,
+    "xp_reward": 500,
+    "hidden": false,
+    "icon": "sparkles"
+  },
+  {
+    "id": "inbox_zero",
+    "title": "Inbox Zero",
+    "description": "Clear every task scheduled for Today.",
+    "rarity": "rare",
+    "target": 1,
+    "xp_reward": 75,
+    "hidden": false,
+    "icon": "today"
+  },
+  {
+    "id": "perfectionist",
+    "title": "Perfectionist",
+    "description": "Complete at least 5 tasks in a day with zero overdue remaining.",
+    "rarity": "epic",
+    "target": 5,
+    "xp_reward": 150,
+    "hidden": false,
+    "icon": "trophy"
+  },
+  {
+    "id": "early_bird",
+    "title": "Early Bird",
+    "description": "Complete a task before 7:00 AM.",
+    "rarity": "rare",
+    "target": 1,
+    "xp_reward": 60,
+    "hidden": true,
+    "icon": "today"
+  },
+  {
+    "id": "night_owl",
+    "title": "Night Owl",
+    "description": "Complete a task between midnight and 4:00 AM.",
+    "rarity": "rare",
+    "target": 1,
+    "xp_reward": 60,
+    "hidden": true,
+    "icon": "sparkles"
+  },
+  {
+    "id": "comeback",
+    "title": "Comeback",
+    "description": "Return and complete a task after 7+ idle days.",
+    "rarity": "epic",
+    "target": 1,
+    "xp_reward": 120,
+    "hidden": true,
+    "icon": "flame"
+  },
+  {
+    "id": "architect",
+    "title": "Architect",
+    "description": "Organize your work across 5 or more projects.",
+    "rarity": "common",
+    "target": 5,
+    "xp_reward": 40,
+    "hidden": false,
+    "icon": "projects"
+  }
+]
