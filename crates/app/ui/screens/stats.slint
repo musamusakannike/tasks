@@ -1,0 +1,243 @@
+import { Theme } from "../theme.slint";
+import { HeatmapCell, ProjectStatItem, XpBarPoint } from "../types.slint";
+import { CodiacButton, CodiacCard, CodiacProgressBar } from "../components/primitives.slint";
+
+export component StatsScreen inherits Flickable {
+    in property <int> total-xp: 0;
+    in property <int> current-streak: 0;
+    in property <int> best-streak: 0;
+    in property <int> total-completed: 0;
+    in property <int> total-focus-minutes: 0;
+    in-out property <int> range-days: 7; // 7 or 30
+    in property <[XpBarPoint]> xp-bars;
+    in property <[HeatmapCell]> heatmap-cells;
+    in property <[ProjectStatItem]> project-stats;
+
+    callback range-changed(int);
+
+    content-width: self.width;
+
+    VerticalLayout {
+        padding: Theme.space-8;
+        spacing: Theme.space-6;
+        alignment: start;
+
+        HorizontalLayout {
+            alignment: space-between;
+            VerticalLayout {
+                spacing: 4px;
+                Text { text: "Stats & Progress"; color: Theme.text; font-size: Theme.font-page; font-weight: 700; }
+                Text { text: "Your real work, quantified."; color: Theme.text-muted; font-size: Theme.font-body; }
+            }
+
+            HorizontalLayout {
+                spacing: 6px;
+                CodiacButton {
+                    label: "7 Days";
+                    variant: root.range-days == 7 ? "primary" : "secondary";
+                    compact: true;
+                    clicked => { root.range-days = 7; root.range-changed(7); }
+                }
+                CodiacButton {
+                    label: "30 Days";
+                    variant: root.range-days == 30 ? "primary" : "secondary";
+                    compact: true;
+                    clicked => { root.range-days = 30; root.range-changed(30); }
+                }
+            }
+        }
+
+        // KPI Cards
+        HorizontalLayout {
+            spacing: 12px;
+
+            CodiacCard {
+                horizontal-stretch: 1;
+                height: 88px;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 4px;
+                    alignment: center;
+                    Text { text: "Total XP"; color: Theme.text-muted; font-size: Theme.font-caption; font-weight: 600; }
+                    Text { text: root.total-xp; color: Theme.xp-gold; font-size: Theme.font-page; font-weight: 700; }
+                }
+            }
+
+            CodiacCard {
+                horizontal-stretch: 1;
+                height: 88px;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 4px;
+                    alignment: center;
+                    Text { text: "Streak (Best " + root.best-streak + ")"; color: Theme.text-muted; font-size: Theme.font-caption; font-weight: 600; }
+                    Text { text: root.current-streak + "d"; color: Theme.p2; font-size: Theme.font-page; font-weight: 700; }
+                }
+            }
+
+            CodiacCard {
+                horizontal-stretch: 1;
+                height: 88px;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 4px;
+                    alignment: center;
+                    Text { text: "Tasks Done"; color: Theme.text-muted; font-size: Theme.font-caption; font-weight: 600; }
+                    Text { text: root.total-completed; color: Theme.success; font-size: Theme.font-page; font-weight: 700; }
+                }
+            }
+
+            CodiacCard {
+                horizontal-stretch: 1;
+                height: 88px;
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 4px;
+                    alignment: center;
+                    Text { text: "Focus Time"; color: Theme.text-muted; font-size: Theme.font-caption; font-weight: 600; }
+                    Text { text: root.total-focus-minutes + "m"; color: Theme.accent-end; font-size: Theme.font-page; font-weight: 700; }
+                }
+            }
+        }
+
+        // XP Over Time Bar Chart (Slint primitives)
+        CodiacCard {
+            height: 230px;
+
+            VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+
+                Text {
+                    text: "XP Earned (Last " + root.range-days + " Days)";
+                    color: Theme.text;
+                    font-size: Theme.font-body-lg;
+                    font-weight: 600;
+                }
+
+                HorizontalLayout {
+                    vertical-stretch: 1;
+                    spacing: root.range-days == 7 ? 12px : 4px;
+                    alignment: stretch;
+
+                    for bar in root.xp-bars : VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: end;
+                        spacing: 4px;
+
+                        if root.range-days == 7 && bar.xp > 0 : Text {
+                            text: bar.xp;
+                            color: Theme.xp-gold;
+                            font-size: 10px * Theme.text-scale;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                        }
+
+                        Rectangle {
+                            height: max(4px, 118px * clamp(bar.ratio, 0.0, 1.0));
+                            border-radius: 5px;
+                            background: bar.xp > 0 ? Theme.accent-gradient : Theme.surface-raised;
+                        }
+
+                        Text {
+                            text: bar.label;
+                            color: Theme.text-faint;
+                            font-size: 10px * Theme.text-scale;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+
+        // GitHub-style Completion Heatmap (last 84 days = 12 weeks)
+        CodiacCard {
+            VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+
+                HorizontalLayout {
+                    alignment: space-between;
+                    Text {
+                        text: "Completion Activity (Last 35 Days)";
+                        color: Theme.text;
+                        font-size: Theme.font-body-lg;
+                        font-weight: 600;
+                    }
+                    HorizontalLayout {
+                        spacing: 4px;
+                        Text { text: "Less"; color: Theme.text-faint; font-size: 11px * Theme.text-scale; vertical-alignment: center; }
+                        for lv in [0, 1, 2, 3, 4] : Rectangle {
+                            width: 12px;
+                            height: 12px;
+                            border-radius: 3px;
+                            y: (parent.height - self.height) / 2;
+                            background: lv == 0 ? Theme.surface-raised
+                                      : lv == 1 ? Theme.accent-start.transparentize(0.75)
+                                      : lv == 2 ? Theme.accent-start.transparentize(0.50)
+                                      : lv == 3 ? Theme.accent-start.transparentize(0.22)
+                                      : Theme.accent-end;
+                        }
+                        Text { text: "More"; color: Theme.text-faint; font-size: 11px * Theme.text-scale; vertical-alignment: center; }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 5px;
+                    alignment: start;
+
+                    for cell in root.heatmap-cells : Rectangle {
+                        horizontal-stretch: 1;
+                        height: 22px;
+                        border-radius: 4px;
+                        background: cell.level == 0 ? Theme.surface-raised
+                                  : cell.level == 1 ? Theme.accent-start.transparentize(0.75)
+                                  : cell.level == 2 ? Theme.accent-start.transparentize(0.50)
+                                  : cell.level == 3 ? Theme.accent-start.transparentize(0.22)
+                                  : Theme.accent-end;
+                    }
+                }
+            }
+        }
+
+        // Tasks per Project
+        CodiacCard {
+            VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+
+                Text {
+                    text: "Tasks by Project";
+                    color: Theme.text;
+                    font-size: Theme.font-body-lg;
+                    font-weight: 600;
+                }
+
+                for ps in root.project-stats : VerticalLayout {
+                    spacing: 5px;
+                    HorizontalLayout {
+                        alignment: space-between;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Rectangle {
+                                width: 8px; height: 8px; border-radius: 4px;
+                                background: ps.color;
+                                y: (parent.height - self.height) / 2;
+                            }
+                            Text { text: ps.name; color: Theme.text; font-size: Theme.font-body; font-weight: 500; }
+                        }
+                        Text {
+                            text: ps.completed + " done  |  " + ps.open + " open";
+                            color: Theme.text-muted;
+                            font-size: Theme.font-caption;
+                        }
+                    }
+                    CodiacProgressBar {
+                        progress: ps.ratio;
+                        bar-height: 6px;
+                    }
+                }
+            }
+        }
+    }
+}

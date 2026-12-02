@@ -1,0 +1,201 @@
+import { Theme } from "../theme.slint";
+import { CodiacCard, CodiacProgressBar, CodiacProgressRing } from "primitives.slint";
+
+export component PlayerCard inherits CodiacCard {
+    in property <string> display-name: "Explorer";
+    in property <string> monogram: "E";
+    in property <int> level: 1;
+    in property <string> rank-title: "Stargazer";
+    in property <int> xp-in-level: 0;
+    in property <int> xp-for-next: 100;
+    in property <int> streak-days: 0;
+    in property <int> streak-freezes: 0;
+    in property <bool> compact: false;
+
+    raised: true;
+    glow-border: streak-days >= 7 ? Theme.xp-gold.transparentize(0.6) : Theme.border;
+
+    property <float> xp-ratio: xp-for-next > 0 ? (xp-in-level * 1.0) / (xp-for-next * 1.0) : 0.0;
+    property <color> flame-color: streak-days >= 30 ? Theme.xp-gold
+                                : streak-days >= 7  ? Theme.p2
+                                : streak-days >= 1  ? Theme.warning
+                                : Theme.text-faint;
+
+    if compact : VerticalLayout {
+        padding: 10px;
+        spacing: 6px;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+            CodiacProgressRing {
+                ring-size: 40px;
+                stroke-w: 4px;
+                progress: root.xp-ratio;
+                ring-color: Theme.accent-end;
+
+                Text {
+                    text: root.level;
+                    color: Theme.text;
+                    font-size: Theme.font-body;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    width: 100%;
+                    height: 100%;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: 2px;
+            Image {
+                source: @image-url("../../assets/icons/flame.svg");
+                width: 14px;
+                height: 14px;
+                colorize: root.flame-color;
+            }
+            Text {
+                text: root.streak-days;
+                color: root.flame-color;
+                font-size: Theme.font-caption;
+                font-weight: 700;
+            }
+        }
+    }
+
+    if !compact : VerticalLayout {
+        padding: 14px;
+        spacing: 10px;
+
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: space-between;
+
+            HorizontalLayout {
+                spacing: 10px;
+                horizontal-stretch: 1;
+
+                CodiacProgressRing {
+                    ring-size: 46px;
+                    stroke-w: 4.5px;
+                    progress: root.xp-ratio;
+                    ring-color: Theme.accent-end;
+
+                    Rectangle {
+                        width: 34px;
+                        height: 34px;
+                        border-radius: 17px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        background: Theme.accent-soft;
+
+                        Text {
+                            text: root.level;
+                            color: Theme.text;
+                            font-size: Theme.font-body-lg;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: 100%;
+                            height: 100%;
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    horizontal-stretch: 1;
+
+                    Text {
+                        text: root.display-name;
+                        color: Theme.text;
+                        font-size: Theme.font-body;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+
+                    Text {
+                        text: root.rank-title;
+                        color: Theme.accent-end;
+                        font-size: Theme.font-caption;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            // Streak badge
+            Rectangle {
+                height: 28px;
+                border-radius: Theme.radius-pill;
+                background: streak-days > 0 ? root.flame-color.transparentize(0.84) : Theme.surface;
+                border-width: 1px;
+                border-color: streak-days > 0 ? root.flame-color.transparentize(0.55) : Theme.border;
+                y: (parent.height - self.height) / 2;
+
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 9px;
+                    spacing: 4px;
+                    alignment: center;
+
+                    Image {
+                        source: @image-url("../../assets/icons/flame.svg");
+                        width: 14px;
+                        height: 14px;
+                        y: (parent.height - self.height) / 2;
+                        colorize: root.flame-color;
+                    }
+
+                    Text {
+                        text: root.streak-days;
+                        color: root.flame-color;
+                        font-size: Theme.font-caption;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        VerticalLayout {
+            spacing: 5px;
+
+            CodiacProgressBar {
+                progress: root.xp-ratio;
+                bar-height: 6px;
+            }
+
+            HorizontalLayout {
+                alignment: space-between;
+
+                Text {
+                    text: root.xp-in-level + " / " + root.xp-for-next + " XP";
+                    color: Theme.xp-gold;
+                    font-size: 11px * Theme.text-scale;
+                    font-weight: 600;
+                }
+
+                if streak-freezes > 0 : HorizontalLayout {
+                    spacing: 3px;
+                    Image {
+                        source: @image-url("../../assets/icons/snowflake.svg");
+                        width: 12px;
+                        height: 12px;
+                        y: (parent.height - self.height) / 2;
+                        colorize: Theme.accent-end;
+                    }
+                    Text {
+                        text: root.streak-freezes;
+                        color: Theme.accent-end;
+                        font-size: 11px * Theme.text-scale;
+                        font-weight: 600;
+                    }
+                }
+            }
+        }
+    }
+}

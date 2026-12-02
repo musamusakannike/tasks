@@ -1,0 +1,189 @@
+import { Theme } from "../theme.slint";
+import { CodiacButton, CodiacCard, CodiacChip, CodiacProgressRing } from "../components/primitives.slint";
+
+export component FocusScreen inherits Flickable {
+    in property <string> timer-display: "25:00";
+    in property <float> timer-progress: 0.0;
+    in property <int> phase: 0; // 0=Work, 1=ShortBreak, 2=LongBreak
+    in property <bool> running: false;
+    in property <string> linked-task-title: "";
+    in property <int> planned-minutes: 25;
+    in property <int> sessions-today: 0;
+    in property <int> minutes-today: 0;
+
+    callback select-phase(int);
+    callback toggle-run();
+    callback reset-timer();
+    callback finish-early();
+    callback clear-linked-task();
+
+    content-width: self.width;
+
+    VerticalLayout {
+        padding: Theme.space-8;
+        spacing: Theme.space-6;
+        alignment: center;
+
+        VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: "Focus Timer";
+                color: Theme.text;
+                font-size: Theme.font-page;
+                font-weight: 700;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: "1 XP per focused minute + 10 XP completion bonus.";
+                color: Theme.text-muted;
+                font-size: Theme.font-body;
+                horizontal-alignment: center;
+            }
+        }
+
+        // Phase selector
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+
+            CodiacButton {
+                label: "Focus";
+                variant: root.phase == 0 ? "primary" : "secondary";
+                compact: true;
+                clicked => { root.select-phase(0); }
+            }
+            CodiacButton {
+                label: "Short Break";
+                variant: root.phase == 1 ? "primary" : "secondary";
+                compact: true;
+                clicked => { root.select-phase(1); }
+            }
+            CodiacButton {
+                label: "Long Break";
+                variant: root.phase == 2 ? "primary" : "secondary";
+                compact: true;
+                clicked => { root.select-phase(2); }
+            }
+        }
+
+        // Linked task chip
+        if root.linked-task-title != "" : HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            CodiacChip {
+                label: "Working on: " + root.linked-task-title;
+                chip-color: Theme.accent-end;
+            }
+            CodiacButton {
+                label: "Unlink";
+                variant: "ghost";
+                compact: true;
+                clicked => { root.clear-linked-task(); }
+            }
+        }
+
+        // Hero Focus Ring
+        HorizontalLayout {
+            alignment: center;
+
+            CodiacCard {
+                width: 340px;
+                height: 340px;
+                raised: true;
+                glow-border: root.running ? Theme.accent-end.transparentize(0.35) : Theme.border;
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 16px;
+
+                    HorizontalLayout {
+                        alignment: center;
+                        CodiacProgressRing {
+                            ring-size: 240px;
+                            stroke-w: 6px;
+                            progress: root.timer-progress;
+                            ring-color: root.phase == 0 ? Theme.accent-end : Theme.success;
+
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 6px;
+                                width: 100%;
+                                height: 100%;
+
+                                Text {
+                                    text: root.timer-display;
+                                    color: Theme.text;
+                                    font-size: 48px * Theme.text-scale;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                }
+
+                                Text {
+                                    text: root.phase == 0
+                                        ? ("+" + (root.planned-minutes + 10) + " XP on completion")
+                                        : "Recharge & breathe";
+                                    color: root.phase == 0 ? Theme.xp-gold : Theme.success;
+                                    font-size: Theme.font-caption;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Controls
+        HorizontalLayout {
+            alignment: center;
+            spacing: 12px;
+
+            CodiacButton {
+                label: root.running ? "Pause" : "Start Focus";
+                width: 148px;
+                clicked => { root.toggle-run(); }
+            }
+
+            CodiacButton {
+                label: "Reset";
+                variant: "secondary";
+                clicked => { root.reset-timer(); }
+            }
+
+            if root.phase == 0 && root.timer-progress > 0.02 : CodiacButton {
+                label: "Finish & Log";
+                variant: "ghost";
+                clicked => { root.finish-early(); }
+            }
+        }
+
+        // Today's focus summary
+        HorizontalLayout {
+            alignment: center;
+            spacing: 16px;
+
+            CodiacCard {
+                width: 160px;
+                height: 70px;
+                VerticalLayout {
+                    padding: 12px;
+                    alignment: center;
+                    Text { text: root.sessions-today; color: Theme.text; font-size: Theme.font-section; font-weight: 700; horizontal-alignment: center; }
+                    Text { text: "Sessions today"; color: Theme.text-muted; font-size: Theme.font-caption; horizontal-alignment: center; }
+                }
+            }
+
+            CodiacCard {
+                width: 160px;
+                height: 70px;
+                VerticalLayout {
+                    padding: 12px;
+                    alignment: center;
+                    Text { text: root.minutes-today + "m"; color: Theme.accent-end; font-size: Theme.font-section; font-weight: 700; horizontal-alignment: center; }
+                    Text { text: "Focused today"; color: Theme.text-muted; font-size: Theme.font-caption; horizontal-alignment: center; }
+                }
+            }
+        }
+    }
+}

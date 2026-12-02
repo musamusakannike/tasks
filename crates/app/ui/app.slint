@@ -1,33 +1,473 @@
 import { Theme } from "theme.slint";
+import {
+    AchievementItem, CommandItem, ConfettiParticle, HeatmapCell,
+    ParsedChip, ProjectItem, ProjectStatItem, QuestItem, SubtaskItem,
+    TaskItem, XpBarPoint
+} from "types.slint";
+import { CodiacChip, CodiacToast } from "components/primitives.slint";
+import { Sidebar } from "components/sidebar.slint";
+import { DetailDrawer } from "components/detail_drawer.slint";
+import {
+    CommandPaletteModal, LevelUpModal, NewProjectModal,
+    OnboardingModal, QuickAddModal
+} from "components/overlays.slint";
+import { TodayScreen } from "screens/today.slint";
+import { AllTasksScreen, ProjectsScreen, UpcomingScreen } from "screens/task_views.slint";
+import { QuestsScreen } from "screens/quests.slint";
+import { FocusScreen } from "screens/focus.slint";
+import { StatsScreen } from "screens/stats.slint";
+import { SettingsScreen } from "screens/settings.slint";
 
-export { Theme }
+export {
+    Theme,
+    AchievementItem, CommandItem, ConfettiParticle, HeatmapCell,
+    ParsedChip, ProjectItem, ProjectStatItem, QuestItem, SubtaskItem,
+    TaskItem, XpBarPoint
+}
 
 export component AppWindow inherits Window {
     title: "Codiac Tasks";
     min-width: 960px;
     min-height: 620px;
-    preferred-width: 1180px;
-    preferred-height: 760px;
+    preferred-width: 1220px;
+    preferred-height: 780px;
     background: Theme.bg;
     default-font-family: Theme.font-family;
 
-    VerticalLayout {
-        alignment: center;
-        spacing: Theme.space-4;
+    // Routing & layout
+    in-out property <int> active-route: 0;
+    in-out property <string> active-project-id: "";
+    in property <string> active-project-name: "Projects";
+    in-out property <string> selected-task-id: "";
+    in-out property <bool> drawer-open: false;
 
-        Text {
-            text: "Codiac Tasks";
-            color: Theme.text;
-            font-size: Theme.font-page;
-            font-weight: 700;
-            horizontal-alignment: center;
+    // Player / gamification state
+    in property <string> display-name: "Explorer";
+    in property <string> monogram: "E";
+    in property <int> level: 1;
+    in property <string> rank-title: "Stargazer";
+    in property <int> xp-in-level: 0;
+    in property <int> xp-for-next: 100;
+    in property <int> total-xp: 0;
+    in property <int> streak-days: 0;
+    in property <int> best-streak: 0;
+    in property <int> streak-freezes: 0;
+    in property <int> daily-done: 0;
+    in property <int> daily-goal: 1;
+    in property <string> today-greeting: "Good evening, Explorer.";
+    in property <string> today-subtitle: "Ready to focus.";
+
+    // Counts & badges
+    in property <int> today-count: 0;
+    in property <int> upcoming-count: 0;
+    in property <int> total-completed: 0;
+    in property <int> unlocked-achievements: 0;
+
+    // Models
+    in property <[ProjectItem]> projects;
+    in property <[ParsedChip]> parsed-chips;
+    in property <[TaskItem]> overdue-tasks;
+    in property <[TaskItem]> today-tasks;
+    in property <[TaskItem]> done-today-tasks;
+    in property <[TaskItem]> upcoming-tasks;
+    in property <[TaskItem]> project-tasks;
+    in property <[TaskItem]> all-tasks;
+    in property <TaskItem> detail-task;
+    in property <[SubtaskItem]> detail-subtasks;
+    in-out property <string> detail-edit-title: "";
+    in-out property <string> detail-edit-notes: "";
+    in-out property <string> detail-edit-due: "";
+    in property <[QuestItem]> daily-quests;
+    in property <[AchievementItem]> achievements;
+    in property <[XpBarPoint]> xp-bars;
+    in property <[HeatmapCell]> heatmap-cells;
+    in property <[ProjectStatItem]> project-stats;
+    in property <[CommandItem]> command-items;
+    in property <[ConfettiParticle]> confetti-particles;
+
+    // Focus timer state
+    in property <string> focus-timer-display: "25:00";
+    in property <float> focus-timer-progress: 0.0;
+    in property <int> focus-phase: 0;
+    in property <bool> focus-running: false;
+    in property <string> focus-linked-title: "";
+    in property <int> focus-planned-min: 25;
+    in property <int> focus-sessions-today: 0;
+    in property <int> focus-minutes-today: 0;
+    in property <int> total-focus-minutes: 0;
+
+    // Settings bindings
+    in-out property <string> set-display-name: "Explorer";
+    in-out property <string> set-theme-mode: "dark";
+    in-out property <int> set-accent-preset: 0;
+    in-out property <float> set-text-scale: 1.0;
+    in-out property <bool> set-reduce-motion: false;
+    in-out property <bool> set-sounds-enabled: false;
+    in-out property <bool> set-notifications-enabled: true;
+    in-out property <bool> set-close-to-tray: true;
+    in-out property <bool> set-launch-at-login: false;
+    in-out property <string> set-global-hotkey: "Cmd+Shift+Space";
+    in-out property <int> set-day-start-hour: 4;
+    in-out property <int> set-daily-goal: 1;
+    in-out property <int> set-focus-min: 25;
+    in-out property <int> set-short-break-min: 5;
+    in-out property <int> set-long-break-min: 15;
+    in-out property <string> set-week-start-day: "monday";
+    in property <string> settings-data-status: "";
+
+    // Overlays, toast, floating XP
+    in-out property <bool> show-onboarding: false;
+    in-out property <bool> show-level-up: false;
+    in property <int> level-up-level: 2;
+    in property <string> level-up-rank: "Navigator";
+    in-out property <bool> show-command-palette: false;
+    in-out property <bool> show-quick-add-modal: false;
+    in-out property <bool> show-new-project-modal: false;
+
+    in property <bool> toast-visible: false;
+    in property <string> toast-message: "";
+    in property <string> toast-sub: "";
+    in property <string> toast-action: "";
+    in property <color> toast-accent: Theme.accent-start;
+
+    in property <bool> xp-float-visible: false;
+    in property <string> xp-float-text: "+35 XP";
+    in property <float> xp-float-progress: 0.0; // 0..1 animated rise & fade
+
+    // Callbacks into Rust AppController
+    callback navigate(int);
+    callback select-project(string);
+    callback create-project(string, string);
+    callback delete-project(string);
+    callback quick-add-changed(string);
+    callback quick-add-submit(string, bool); // (text, bind_to_active_project)
+    callback toggle-task(string);
+    callback select-task(string);
+    callback save-task-detail(string, string, string, int, string, string, string, string);
+    callback add-subtask(string, string);
+    callback toggle-subtask(string);
+    callback delete-subtask(string);
+    callback delete-task(string);
+    callback move-task-up(string);
+    callback move-task-down(string);
+    callback search-changed(string, int);
+    callback start-focus-for-task(string);
+    callback focus-select-phase(int);
+    callback focus-toggle-run();
+    callback focus-reset();
+    callback focus-finish-early();
+    callback focus-clear-linked();
+    callback stats-range-changed(int);
+    callback save-settings();
+    callback export-data();
+    callback import-data();
+    callback reset-data();
+    callback toast-action-clicked();
+    callback toast-dismissed();
+    callback level-up-dismissed();
+    callback command-query-changed(string);
+    callback command-execute(string);
+    callback onboarding-preview-theme(bool, int);
+    callback onboarding-finish(string, bool, int, int);
+    callback shortcut-triggered(string);
+
+    // Keyboard shortcuts scope
+    key-scope := FocusScope {
+        width: 100%;
+        height: 100%;
+
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                if root.show-command-palette { root.show-command-palette = false; return accept; }
+                if root.show-quick-add-modal { root.show-quick-add-modal = false; return accept; }
+                if root.show-new-project-modal { root.show-new-project-modal = false; return accept; }
+                if root.show-level-up { root.level-up-dismissed(); return accept; }
+                if root.drawer-open { root.drawer-open = false; return accept; }
+            }
+            if event.modifiers.meta || event.modifiers.control {
+                if event.text == "k" || event.text == "K" {
+                    root.show-command-palette = !root.show-command-palette;
+                    root.command-query-changed("");
+                    return accept;
+                }
+                if event.text == "n" || event.text == "N" {
+                    root.show-quick-add-modal = true;
+                    return accept;
+                }
+                if event.text == "f" || event.text == "F" {
+                    root.navigate(3);
+                    return accept;
+                }
+                if event.text == "z" || event.text == "Z" {
+                    root.shortcut-triggered("undo");
+                    return accept;
+                }
+                if event.text == "," {
+                    root.navigate(7);
+                    return accept;
+                }
+            }
+            return reject;
         }
 
-        Text {
-            text: "Deep space, calm focus.";
-            color: Theme.text-muted;
-            font-size: Theme.font-body;
-            horizontal-alignment: center;
+        HorizontalLayout {
+            width: 100%;
+            height: 100%;
+
+            Sidebar {
+                active-route: root.active-route;
+                active-project-id: root.active-project-id;
+                compact: root.width < 800px;
+                today-count: root.today-count;
+                upcoming-count: root.upcoming-count;
+                focus-running: root.focus-running;
+                focus-badge: root.focus-timer-display;
+                display-name: root.display-name;
+                monogram: root.monogram;
+                level: root.level;
+                rank-title: root.rank-title;
+                xp-in-level: root.xp-in-level;
+                xp-for-next: root.xp-for-next;
+                streak-days: root.streak-days;
+                streak-freezes: root.streak-freezes;
+                projects: root.projects;
+
+                navigate(r) => { root.navigate(r); }
+                select-project(id) => { root.select-project(id); }
+                new-project-clicked => { root.show-new-project-modal = true; }
+                open-command-palette => {
+                    root.show-command-palette = true;
+                    root.command-query-changed("");
+                }
+            }
+
+            // Main content area
+            Rectangle {
+                horizontal-stretch: 1;
+                clip: true;
+
+                if root.active-route == 0 : TodayScreen {
+                    width: 100%; height: 100%;
+                    greeting: root.today-greeting;
+                    subtitle: root.today-subtitle;
+                    daily-done: root.daily-done;
+                    daily-goal: root.daily-goal;
+                    quests: root.daily-quests;
+                    overdue-tasks: root.overdue-tasks;
+                    today-tasks: root.today-tasks;
+                    done-today-tasks: root.done-today-tasks;
+                    selected-task-id: root.selected-task-id;
+                    parsed-chips: root.parsed-chips;
+                    quick-add-changed(v) => { root.quick-add-changed(v); }
+                    quick-add-submit(v) => { root.quick-add-submit(v, false); }
+                    toggle-task(id) => { root.toggle-task(id); }
+                    select-task(id) => { root.select-task(id); }
+                    start-focus(id) => { root.start-focus-for-task(id); }
+                    move-task-up(id) => { root.move-task-up(id); }
+                    move-task-down(id) => { root.move-task-down(id); }
+                    delete-task(id) => { root.delete-task(id); }
+                }
+
+                if root.active-route == 1 : UpcomingScreen {
+                    width: 100%; height: 100%;
+                    tasks: root.upcoming-tasks;
+                    selected-task-id: root.selected-task-id;
+                    toggle-task(id) => { root.toggle-task(id); }
+                    select-task(id) => { root.select-task(id); }
+                    start-focus(id) => { root.start-focus-for-task(id); }
+                    move-task-up(id) => { root.move-task-up(id); }
+                    move-task-down(id) => { root.move-task-down(id); }
+                    delete-task(id) => { root.delete-task(id); }
+                }
+
+                if root.active-route == 2 : ProjectsScreen {
+                    width: 100%; height: 100%;
+                    projects: root.projects;
+                    active-project-id: root.active-project-id;
+                    active-project-name: root.active-project-name;
+                    project-tasks: root.project-tasks;
+                    selected-task-id: root.selected-task-id;
+                    parsed-chips: root.parsed-chips;
+                    select-project(id) => { root.select-project(id); }
+                    new-project => { root.show-new-project-modal = true; }
+                    delete-project(id) => { root.delete-project(id); }
+                    quick-add-changed(v) => { root.quick-add-changed(v); }
+                    quick-add-submit(v) => { root.quick-add-submit(v, true); }
+                    toggle-task(id) => { root.toggle-task(id); }
+                    select-task(id) => { root.select-task(id); }
+                    start-focus(id) => { root.start-focus-for-task(id); }
+                    move-task-up(id) => { root.move-task-up(id); }
+                    move-task-down(id) => { root.move-task-down(id); }
+                    delete-task(id) => { root.delete-task(id); }
+                }
+
+                if root.active-route == 3 : AllTasksScreen {
+                    width: 100%; height: 100%;
+                    tasks: root.all-tasks;
+                    selected-task-id: root.selected-task-id;
+                    search-changed(q, f) => { root.search-changed(q, f); }
+                    toggle-task(id) => { root.toggle-task(id); }
+                    select-task(id) => { root.select-task(id); }
+                    start-focus(id) => { root.start-focus-for-task(id); }
+                    move-task-up(id) => { root.move-task-up(id); }
+                    move-task-down(id) => { root.move-task-down(id); }
+                    delete-task(id) => { root.delete-task(id); }
+                }
+
+                if root.active-route == 4 : QuestsScreen {
+                    width: 100%; height: 100%;
+                    quests: root.daily-quests;
+                    achievements: root.achievements;
+                    unlocked-count: root.unlocked-achievements;
+                    total-achievements: root.achievements.length;
+                }
+
+                if root.active-route == 5 : FocusScreen {
+                    width: 100%; height: 100%;
+                    timer-display: root.focus-timer-display;
+                    timer-progress: root.focus-timer-progress;
+                    phase: root.focus-phase;
+                    running: root.focus-running;
+                    linked-task-title: root.focus-linked-title;
+                    planned-minutes: root.focus-planned-min;
+                    sessions-today: root.focus-sessions-today;
+                    minutes-today: root.focus-minutes-today;
+                    select-phase(p) => { root.focus-select-phase(p); }
+                    toggle-run => { root.focus-toggle-run(); }
+                    reset-timer => { root.focus-reset(); }
+                    finish-early => { root.focus-finish-early(); }
+                    clear-linked-task => { root.focus-clear-linked(); }
+                }
+
+                if root.active-route == 6 : StatsScreen {
+                    width: 100%; height: 100%;
+                    total-xp: root.total-xp;
+                    current-streak: root.streak-days;
+                    best-streak: root.best-streak;
+                    total-completed: root.total-completed;
+                    total-focus-minutes: root.total-focus-minutes;
+                    xp-bars: root.xp-bars;
+                    heatmap-cells: root.heatmap-cells;
+                    project-stats: root.project-stats;
+                    range-changed(days) => { root.stats-range-changed(days); }
+                }
+
+                if root.active-route == 7 : SettingsScreen {
+                    width: 100%; height: 100%;
+                    display-name <=> root.set-display-name;
+                    theme-mode <=> root.set-theme-mode;
+                    accent-preset <=> root.set-accent-preset;
+                    text-scale <=> root.set-text-scale;
+                    reduce-motion <=> root.set-reduce-motion;
+                    sounds-enabled <=> root.set-sounds-enabled;
+                    notifications-enabled <=> root.set-notifications-enabled;
+                    close-to-tray <=> root.set-close-to-tray;
+                    launch-at-login <=> root.set-launch-at-login;
+                    global-hotkey <=> root.set-global-hotkey;
+                    day-start-hour <=> root.set-day-start-hour;
+                    daily-goal <=> root.set-daily-goal;
+                    focus-min <=> root.set-focus-min;
+                    short-break-min <=> root.set-short-break-min;
+                    long-break-min <=> root.set-long-break-min;
+                    week-start-day <=> root.set-week-start-day;
+                    data-status: root.settings-data-status;
+                    save-settings => { root.save-settings(); }
+                    export-data => { root.export-data(); }
+                    import-data => { root.import-data(); }
+                    reset-data => { root.reset-data(); }
+                }
+            }
+
+            // Right-side Detail Drawer
+            DetailDrawer {
+                open: root.drawer-open;
+                task: root.detail-task;
+                subtasks: root.detail-subtasks;
+                projects: root.projects;
+                edit-title <=> root.detail-edit-title;
+                edit-notes <=> root.detail-edit-notes;
+                edit-due <=> root.detail-edit-due;
+                close => { root.drawer-open = false; }
+                save-task(id, title, notes, prio, eff, proj, due, rec) => {
+                    root.save-task-detail(id, title, notes, prio, eff, proj, due, rec);
+                }
+                add-subtask(parent-id, title) => { root.add-subtask(parent-id, title); }
+                toggle-subtask(id) => { root.toggle-subtask(id); }
+                delete-subtask(id) => { root.delete-subtask(id); }
+                delete-task(id) => { root.delete-task(id); }
+                start-focus(id) => { root.start-focus-for-task(id); }
+            }
+        }
+    }
+
+    // Floating "+35 XP" gold chip animation
+    if root.xp-float-visible : CodiacChip {
+        label: root.xp-float-text;
+        chip-color: Theme.xp-gold;
+        solid: true;
+        x: (parent.width - self.width) / 2;
+        y: parent.height * 0.42 - (48px * root.xp-float-progress);
+        opacity: 1.0 - root.xp-float-progress;
+    }
+
+    // Slide-in Toast (bottom-right)
+    CodiacToast {
+        visible-toast: root.toast-visible;
+        message: root.toast-message;
+        sub-message: root.toast-sub;
+        action-label: root.toast-action;
+        accent-border: root.toast-accent;
+        x: parent.width - self.width - 24px;
+        y: parent.height - self.height - 24px;
+        action-clicked => { root.toast-action-clicked(); }
+        dismissed => { root.toast-dismissed(); }
+    }
+
+    // Modals
+    QuickAddModal {
+        width: 100%; height: 100%;
+        open: root.show-quick-add-modal;
+        parsed-chips: root.parsed-chips;
+        text-changed(v) => { root.quick-add-changed(v); }
+        submit(v) => { root.quick-add-submit(v, false); }
+        closed => { root.show-quick-add-modal = false; }
+    }
+
+    CommandPaletteModal {
+        width: 100%; height: 100%;
+        open: root.show-command-palette;
+        items: root.command-items;
+        query-changed(q) => { root.command-query-changed(q); }
+        execute(id) => {
+            root.show-command-palette = false;
+            root.command-execute(id);
+        }
+        closed => { root.show-command-palette = false; }
+    }
+
+    NewProjectModal {
+        width: 100%; height: 100%;
+        open: root.show-new-project-modal;
+        create(name, hex) => { root.create-project(name, hex); }
+        closed => { root.show-new-project-modal = false; }
+    }
+
+    LevelUpModal {
+        width: 100%; height: 100%;
+        open: root.show-level-up;
+        new-level: root.level-up-level;
+        new-rank: root.level-up-rank;
+        particles: root.confetti-particles;
+        dismissed => { root.level-up-dismissed(); }
+    }
+
+    OnboardingModal {
+        width: 100%; height: 100%;
+        open: root.show-onboarding;
+        preview-theme(dark, preset) => { root.onboarding-preview-theme(dark, preset); }
+        finish(name, dark, preset, goal) => {
+            root.show-onboarding = false;
+            root.onboarding-finish(name, dark, preset, goal);
         }
     }
 }

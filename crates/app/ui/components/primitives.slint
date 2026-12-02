@@ -1,0 +1,452 @@
+import { Theme } from "../theme.slint";
+
+export component CodiacCard inherits Rectangle {
+    in property <bool> raised: false;
+    in property <bool> interactive: false;
+    in property <color> glow-border: Theme.border;
+    border-radius: Theme.radius-card;
+    background: raised ? Theme.surface-raised : Theme.surface;
+    border-width: 1px;
+    border-color: glow-border;
+    drop-shadow-blur: 18px;
+    drop-shadow-offset-y: 4px;
+    drop-shadow-color: Theme.shadow-color;
+    animate background { duration: Theme.anim-fast; easing: ease-out; }
+    animate border-color { duration: Theme.anim-fast; easing: ease-out; }
+}
+
+export component CodiacButton inherits Rectangle {
+    in property <string> label;
+    in property <string> variant: "primary"; // "primary" | "secondary" | "ghost" | "danger"
+    in property <bool> enabled: true;
+    in property <bool> compact: false;
+    callback clicked();
+
+    height: compact ? 32px : 38px;
+    border-radius: Theme.radius-control;
+    clip: true;
+
+    property <bool> is-hovered: ta.has-hover && enabled;
+    property <bool> is-pressed: ta.pressed && enabled;
+
+    background: variant == "primary" ? Theme.accent-gradient
+              : variant == "danger"  ? (is-hovered ? Theme.danger : Theme.danger-soft)
+              : variant == "ghost"   ? (is-hovered ? Theme.surface-hover : transparent)
+              : (is-hovered ? Theme.surface-hover : Theme.surface-raised);
+
+    border-width: variant == "primary" || variant == "ghost" ? 0px : 1px;
+    border-color: variant == "danger" ? Theme.danger : Theme.border;
+    opacity: !enabled ? 0.45 : is-pressed ? 0.88 : 1.0;
+
+    animate opacity { duration: Theme.anim-fast; easing: ease-out; }
+
+    HorizontalLayout {
+        padding-left: compact ? 12px : 16px;
+        padding-right: compact ? 12px : 16px;
+        alignment: center;
+        spacing: 8px;
+
+        Text {
+            text: root.label;
+            color: variant == "primary" ? Theme.text-on-accent
+                 : variant == "danger"  ? (is-hovered ? Theme.text-on-accent : Theme.danger)
+                 : Theme.text;
+            font-size: compact ? Theme.font-caption : Theme.font-body;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component CodiacIconButton inherits Rectangle {
+    in property <image> icon;
+    in property <color> icon-color: Theme.text-muted;
+    in property <color> hover-color: Theme.text;
+    in property <length> size: 32px;
+    in property <length> icon-size: 16px;
+    in property <bool> active: false;
+    callback clicked();
+
+    width: size;
+    height: size;
+    border-radius: Theme.radius-sm;
+    background: active ? Theme.accent-soft
+              : ta.has-hover ? Theme.surface-hover
+              : transparent;
+    opacity: ta.pressed ? 0.8 : 1.0;
+    animate background { duration: Theme.anim-fast; easing: ease-out; }
+
+    Image {
+        source: root.icon;
+        width: root.icon-size;
+        height: root.icon-size;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        colorize: root.active ? Theme.accent-start : (ta.has-hover ? root.hover-color : root.icon-color);
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component CodiacCheckbox inherits Rectangle {
+    in property <bool> checked: false;
+    in property <color> ring-color: Theme.p4;
+    callback toggled();
+
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    background: checked ? ring-color : (ta.has-hover ? ring-color.transparentize(0.82) : transparent);
+    border-width: 2px;
+    border-color: ring-color;
+
+    animate background { duration: Theme.anim-base; easing: ease-out; }
+
+    Image {
+        source: @image-url("../../assets/icons/check.svg");
+        width: checked ? 13px : 0px;
+        height: checked ? 13px : 0px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        colorize: Theme.text-on-accent;
+        opacity: checked ? 1.0 : 0.0;
+        animate width { duration: Theme.anim-base; easing: ease-out; }
+        animate height { duration: Theme.anim-base; easing: ease-out; }
+        animate opacity { duration: Theme.anim-base; easing: ease-out; }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+export component CodiacChip inherits Rectangle {
+    in property <string> label;
+    in property <color> chip-color: Theme.text-muted;
+    in property <bool> has-dot: false;
+    in property <bool> solid: false;
+
+    height: 22px;
+    border-radius: Theme.radius-pill;
+    background: solid ? chip-color : chip-color.transparentize(0.85);
+    border-width: 1px;
+    border-color: chip-color.transparentize(0.65);
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 5px;
+        alignment: center;
+
+        if has-dot : Rectangle {
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: chip-color;
+            y: (parent.height - self.height) / 2;
+        }
+
+        Text {
+            text: root.label;
+            color: solid ? Theme.text-on-accent : chip-color;
+            font-size: 11px * Theme.text-scale;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component CodiacProgressBar inherits Rectangle {
+    in property <float> progress: 0.0; // 0.0..1.0
+    in property <brush> fill-brush: Theme.accent-gradient;
+    in property <length> bar-height: 7px;
+
+    height: bar-height;
+    border-radius: bar-height / 2;
+    background: Theme.surface-raised;
+    clip: true;
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        height: parent.height;
+        width: parent.width * clamp(root.progress, 0.0, 1.0);
+        border-radius: parent.border-radius;
+        background: root.fill-brush;
+        animate width { duration: Theme.anim-panel; easing: ease-out; }
+    }
+}
+
+export component CodiacProgressRing inherits Rectangle {
+    in property <float> progress: 0.0; // 0.0..1.0
+    in property <length> ring-size: 52px;
+    in property <length> stroke-w: 5px;
+    in property <color> ring-color: Theme.accent-start;
+    in property <color> track-color: Theme.surface-raised;
+
+    width: ring-size;
+    height: ring-size;
+
+    property <float> clamped: clamp(root.progress, 0.0, 1.0);
+    property <float> anim-progress: clamped;
+    animate anim-progress { duration: Theme.anim-panel; easing: ease-out; }
+
+    // Background track circle
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        stroke: root.track-color;
+        stroke-width: root.stroke-w;
+        fill: transparent;
+
+        MoveTo { x: 50; y: 8; }
+        ArcTo { radius-x: 42; radius-y: 42; x: 50; y: 92; large-arc: true; sweep: true; }
+        ArcTo { radius-x: 42; radius-y: 42; x: 50; y: 8; large-arc: true; sweep: true; }
+    }
+
+    // Foreground arc
+    if anim-progress > 0.005 : Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        stroke: root.ring-color;
+        stroke-width: root.stroke-w;
+        stroke-line-cap: round;
+        fill: transparent;
+
+        MoveTo { x: 50; y: 8; }
+        ArcTo {
+            radius-x: 42;
+            radius-y: 42;
+            x: 50 + 42 * sin(min(root.anim-progress, 0.999) * 360deg);
+            y: 50 - 42 * cos(min(root.anim-progress, 0.999) * 360deg);
+            large-arc: root.anim-progress > 0.5;
+            sweep: true;
+        }
+    }
+
+    @children
+}
+
+export component CodiacTextField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "";
+    in property <bool> has-icon: false;
+    in property <image> icon;
+    callback accepted(string);
+    callback edited(string);
+
+    height: 42px;
+    border-radius: Theme.radius-control;
+    background: Theme.surface-raised;
+    border-width: input.has-focus ? 1.5px : 1px;
+    border-color: input.has-focus ? Theme.accent-start : Theme.border;
+    animate border-color { duration: Theme.anim-fast; easing: ease-out; }
+
+    public function focus-input() {
+        input.focus();
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 8px;
+        alignment: stretch;
+
+        if has-icon : Image {
+            source: root.icon;
+            width: 16px;
+            height: 16px;
+            y: (parent.height - self.height) / 2;
+            colorize: input.has-focus ? Theme.accent-start : Theme.text-muted;
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+
+            if root.text == "" : Text {
+                text: root.placeholder;
+                color: Theme.text-faint;
+                font-size: Theme.font-body;
+                vertical-alignment: center;
+                x: 0;
+                width: 100%;
+                height: 100%;
+            }
+
+            input := TextInput {
+                text <=> root.text;
+                color: Theme.text;
+                font-size: Theme.font-body;
+                vertical-alignment: center;
+                selection-background-color: Theme.accent-start.transparentize(0.6);
+                selection-foreground-color: Theme.text;
+                width: 100%;
+                height: 100%;
+                accepted => { root.accepted(self.text); }
+                edited => { root.edited(self.text); }
+            }
+        }
+    }
+}
+
+export component CodiacToggle inherits Rectangle {
+    in-out property <bool> checked: false;
+    callback toggled(bool);
+
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    background: checked ? Theme.accent-start : Theme.surface-raised;
+    border-width: 1px;
+    border-color: checked ? Theme.accent-start : Theme.border-strong;
+    animate background { duration: Theme.anim-fast; easing: ease-out; }
+
+    Rectangle {
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: Theme.text-on-accent;
+        x: checked ? parent.width - self.width - 3px : 3px;
+        y: (parent.height - self.height) / 2;
+        animate x { duration: Theme.anim-fast; easing: ease-out; }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+}
+
+export component CodiacEmptyState inherits VerticalLayout {
+    in property <image> illustration;
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> cta-label: "";
+    callback cta-clicked();
+
+    alignment: center;
+    spacing: Theme.space-3;
+    padding: Theme.space-8;
+
+    Image {
+        source: root.illustration;
+        width: 104px;
+        height: 104px;
+        horizontal-alignment: center;
+    }
+
+    Text {
+        text: root.title;
+        color: Theme.text;
+        font-size: Theme.font-section;
+        font-weight: 600;
+        horizontal-alignment: center;
+    }
+
+    Text {
+        text: root.subtitle;
+        color: Theme.text-muted;
+        font-size: Theme.font-body;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+
+    if cta-label != "" : HorizontalLayout {
+        alignment: center;
+        padding-top: Theme.space-2;
+        CodiacButton {
+            label: root.cta-label;
+            clicked => { root.cta-clicked(); }
+        }
+    }
+}
+
+export component CodiacToast inherits Rectangle {
+    in property <bool> visible-toast: false;
+    in property <string> message;
+    in property <string> sub-message: "";
+    in property <string> action-label: "";
+    in property <color> accent-border: Theme.accent-start;
+    callback action-clicked();
+    callback dismissed();
+
+    width: 340px;
+    height: sub-message == "" ? 52px : 66px;
+    border-radius: Theme.radius-control;
+    background: Theme.surface-glass;
+    border-width: 1.5px;
+    border-color: accent-border;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-color: Theme.shadow-color;
+    opacity: visible-toast ? 1.0 : 0.0;
+    visible: visible-toast;
+    animate opacity { duration: Theme.anim-base; easing: ease-out; }
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 12px;
+        alignment: space-between;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+
+            Text {
+                text: root.message;
+                color: Theme.text;
+                font-size: Theme.font-body;
+                font-weight: 600;
+                overflow: elide;
+            }
+
+            if sub-message != "" : Text {
+                text: root.sub-message;
+                color: Theme.text-muted;
+                font-size: Theme.font-caption;
+                overflow: elide;
+            }
+        }
+
+        if action-label != "" : CodiacButton {
+            label: root.action-label;
+            variant: "secondary";
+            compact: true;
+            y: (parent.height - self.height) / 2;
+            clicked => { root.action-clicked(); }
+        }
+
+        CodiacIconButton {
+            icon: @image-url("../../assets/icons/x.svg");
+            size: 26px;
+            icon-size: 14px;
+            y: (parent.height - self.height) / 2;
+            clicked => { root.dismissed(); }
+        }
+    }
+}

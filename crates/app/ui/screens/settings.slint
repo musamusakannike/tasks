@@ -1,0 +1,258 @@
+import { Theme } from "../theme.slint";
+import { CodiacButton, CodiacCard, CodiacTextField, CodiacToggle } from "../components/primitives.slint";
+
+component SettingRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> description: "";
+    alignment: space-between;
+    spacing: 16px;
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        horizontal-stretch: 1;
+        Text { text: root.label; color: Theme.text; font-size: Theme.font-body; font-weight: 600; }
+        if description != "" : Text { text: root.description; color: Theme.text-muted; font-size: Theme.font-caption; wrap: word-wrap; }
+    }
+
+    @children
+}
+
+export component SettingsScreen inherits Flickable {
+    in-out property <string> display-name: "Explorer";
+    in-out property <string> theme-mode: "dark"; // "dark" | "light" | "system"
+    in-out property <int> accent-preset: 0;
+    in-out property <float> text-scale: 1.0;
+    in-out property <bool> reduce-motion: false;
+    in-out property <bool> sounds-enabled: false;
+    in-out property <bool> notifications-enabled: true;
+    in-out property <bool> close-to-tray: true;
+    in-out property <bool> launch-at-login: false;
+    in-out property <string> global-hotkey: "Cmd+Shift+Space";
+    in-out property <int> day-start-hour: 4;
+    in-out property <int> daily-goal: 1;
+    in-out property <int> focus-min: 25;
+    in-out property <int> short-break-min: 5;
+    in-out property <int> long-break-min: 15;
+    in-out property <string> week-start-day: "monday";
+    in property <string> data-status: "";
+
+    callback save-settings();
+    callback export-data();
+    callback import-data();
+    callback reset-data();
+
+    content-width: self.width;
+
+    VerticalLayout {
+        padding: Theme.space-8;
+        spacing: Theme.space-6;
+        alignment: start;
+
+        VerticalLayout {
+            spacing: 4px;
+            Text { text: "Settings"; color: Theme.text; font-size: Theme.font-page; font-weight: 700; }
+            Text { text: "Customize appearance, focus rhythm, shortcuts, and local data."; color: Theme.text-muted; font-size: Theme.font-body; }
+        }
+
+        // Profile & Appearance
+        CodiacCard {
+            VerticalLayout {
+                padding: 20px;
+                spacing: 16px;
+
+                Text { text: "Appearance & Accessibility"; color: Theme.text; font-size: Theme.font-body-lg; font-weight: 600; }
+
+                SettingRow {
+                    label: "Display Name";
+                    description: "Shown in your Today greeting and player card.";
+                    CodiacTextField {
+                        width: 220px;
+                        text <=> root.display-name;
+                        accepted => { root.save-settings(); }
+                    }
+                }
+
+                SettingRow {
+                    label: "Theme";
+                    description: "Deep space dark, daylight light, or follow OS.";
+                    HorizontalLayout {
+                        spacing: 6px;
+                        CodiacButton {
+                            label: "Dark"; compact: true;
+                            variant: root.theme-mode == "dark" ? "primary" : "secondary";
+                            clicked => { root.theme-mode = "dark"; root.save-settings(); }
+                        }
+                        CodiacButton {
+                            label: "Light"; compact: true;
+                            variant: root.theme-mode == "light" ? "primary" : "secondary";
+                            clicked => { root.theme-mode = "light"; root.save-settings(); }
+                        }
+                        CodiacButton {
+                            label: "System"; compact: true;
+                            variant: root.theme-mode == "system" ? "primary" : "secondary";
+                            clicked => { root.theme-mode = "system"; root.save-settings(); }
+                        }
+                    }
+                }
+
+                SettingRow {
+                    label: "Accent Gradient";
+                    HorizontalLayout {
+                        spacing: 6px;
+                        for p in [0, 1, 2, 3] : CodiacButton {
+                            label: p == 0 ? "Cosmic" : p == 1 ? "Aurora" : p == 2 ? "Solar" : "Nebula";
+                            compact: true;
+                            variant: root.accent-preset == p ? "primary" : "secondary";
+                            clicked => { root.accent-preset = p; root.save-settings(); }
+                        }
+                    }
+                }
+
+                SettingRow {
+                    label: "Text Size";
+                    description: "Scale UI typography for readability.";
+                    HorizontalLayout {
+                        spacing: 6px;
+                        CodiacButton { label: "90%"; compact: true; variant: root.text-scale < 0.95 ? "primary" : "secondary"; clicked => { root.text-scale = 0.9; root.save-settings(); } }
+                        CodiacButton { label: "100%"; compact: true; variant: root.text-scale >= 0.95 && root.text-scale < 1.05 ? "primary" : "secondary"; clicked => { root.text-scale = 1.0; root.save-settings(); } }
+                        CodiacButton { label: "110%"; compact: true; variant: root.text-scale >= 1.05 && root.text-scale < 1.18 ? "primary" : "secondary"; clicked => { root.text-scale = 1.1; root.save-settings(); } }
+                        CodiacButton { label: "125%"; compact: true; variant: root.text-scale >= 1.18 ? "primary" : "secondary"; clicked => { root.text-scale = 1.25; root.save-settings(); } }
+                    }
+                }
+
+                SettingRow {
+                    label: "Reduce Motion";
+                    description: "Disable transitions, floating XP animations, and confetti.";
+                    CodiacToggle {
+                        checked <=> root.reduce-motion;
+                        toggled => { root.save-settings(); }
+                    }
+                }
+            }
+        }
+
+        // Game & Focus
+        CodiacCard {
+            VerticalLayout {
+                padding: 20px;
+                spacing: 16px;
+
+                Text { text: "Streaks & Focus Rhythm"; color: Theme.text; font-size: Theme.font-body-lg; font-weight: 600; }
+
+                SettingRow {
+                    label: "Daily Streak Goal";
+                    description: "Minimum tasks per day to extend your streak.";
+                    HorizontalLayout {
+                        spacing: 6px;
+                        for g in [1, 2, 3, 5, 8, 10] : CodiacButton {
+                            label: g; compact: true;
+                            variant: root.daily-goal == g ? "primary" : "secondary";
+                            clicked => { root.daily-goal = g; root.save-settings(); }
+                        }
+                    }
+                }
+
+                SettingRow {
+                    label: "Day Starts At";
+                    description: "Late-night tasks before this hour count toward the previous day.";
+                    HorizontalLayout {
+                        spacing: 6px;
+                        for h in [0, 3, 4, 5, 6] : CodiacButton {
+                            label: h + ":00"; compact: true;
+                            variant: root.day-start-hour == h ? "primary" : "secondary";
+                            clicked => { root.day-start-hour = h; root.save-settings(); }
+                        }
+                    }
+                }
+
+                SettingRow {
+                    label: "Pomodoro Focus Duration";
+                    HorizontalLayout {
+                        spacing: 6px;
+                        for m in [15, 25, 45, 60] : CodiacButton {
+                            label: m + "m"; compact: true;
+                            variant: root.focus-min == m ? "primary" : "secondary";
+                            clicked => { root.focus-min = m; root.save-settings(); }
+                        }
+                    }
+                }
+
+                SettingRow {
+                    label: "Week Starts On";
+                    HorizontalLayout {
+                        spacing: 6px;
+                        CodiacButton { label: "Monday"; compact: true; variant: root.week-start-day == "monday" ? "primary" : "secondary"; clicked => { root.week-start-day = "monday"; root.save-settings(); } }
+                        CodiacButton { label: "Sunday"; compact: true; variant: root.week-start-day == "sunday" ? "primary" : "secondary"; clicked => { root.week-start-day = "sunday"; root.save-settings(); } }
+                    }
+                }
+            }
+        }
+
+        // System & Audio
+        CodiacCard {
+            VerticalLayout {
+                padding: 20px;
+                spacing: 16px;
+
+                Text { text: "Desktop & Audio"; color: Theme.text; font-size: Theme.font-body-lg; font-weight: 600; }
+
+                SettingRow {
+                    label: "Sound Effects";
+                    description: "Subtle chimes on task completion, level-up, and focus end.";
+                    CodiacToggle { checked <=> root.sounds-enabled; toggled => { root.save-settings(); } }
+                }
+
+                SettingRow {
+                    label: "Desktop Notifications";
+                    description: "Native alerts when focus sessions end or tasks are due.";
+                    CodiacToggle { checked <=> root.notifications-enabled; toggled => { root.save-settings(); } }
+                }
+
+                SettingRow {
+                    label: "Close to Tray";
+                    description: "Keep Focus timer and global hotkey active in the menu bar.";
+                    CodiacToggle { checked <=> root.close-to-tray; toggled => { root.save-settings(); } }
+                }
+
+                SettingRow {
+                    label: "Global Quick-Add Hotkey";
+                    description: "System-wide shortcut to open Quick Capture.";
+                    CodiacTextField {
+                        width: 190px;
+                        text <=> root.global-hotkey;
+                        accepted => { root.save-settings(); }
+                    }
+                }
+            }
+        }
+
+        // Data Management
+        CodiacCard {
+            VerticalLayout {
+                padding: 20px;
+                spacing: 14px;
+
+                Text { text: "Local Data (SQLite + JSON)"; color: Theme.text; font-size: Theme.font-body-lg; font-weight: 600; }
+                Text {
+                    text: "100% local-first and offline. Export a complete JSON backup or restore anytime.";
+                    color: Theme.text-muted;
+                    font-size: Theme.font-caption;
+                }
+
+                HorizontalLayout {
+                    spacing: 10px;
+                    CodiacButton { label: "Export JSON Backup"; variant: "secondary"; clicked => { root.export-data(); } }
+                    CodiacButton { label: "Import JSON Backup"; variant: "secondary"; clicked => { root.import-data(); } }
+                    CodiacButton { label: "Reset All Data"; variant: "danger"; clicked => { root.reset-data(); } }
+                }
+
+                if root.data-status != "" : Text {
+                    text: root.data-status;
+                    color: Theme.accent-end;
+                    font-size: Theme.font-caption;
+                }
+            }
+        }
+    }
+}

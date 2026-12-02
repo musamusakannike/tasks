@@ -1,0 +1,163 @@
+import { Theme } from "../theme.slint";
+import { TaskItem } from "../types.slint";
+import { CodiacCheckbox, CodiacChip, CodiacIconButton } from "primitives.slint";
+
+export component TaskRow inherits Rectangle {
+    in property <TaskItem> task;
+    in property <bool> is-selected: false;
+    callback toggle-complete(string);
+    callback select-task(string);
+    callback start-focus(string);
+    callback move-up(string);
+    callback move-down(string);
+    callback delete-task(string);
+
+    height: 54px;
+    border-radius: Theme.radius-control;
+    background: is-selected ? Theme.accent-soft
+              : ta.has-hover ? Theme.surface-raised
+              : Theme.surface;
+    border-width: 1px;
+    border-color: is-selected ? Theme.accent-start.transparentize(0.4)
+                : ta.has-hover ? Theme.border-strong
+                : Theme.border;
+    animate background { duration: Theme.anim-fast; easing: ease-out; }
+    animate border-color { duration: Theme.anim-fast; easing: ease-out; }
+
+    ta := TouchArea {
+        clicked => { root.select-task(root.task.id); }
+    }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 10px;
+        spacing: 12px;
+        alignment: space-between;
+
+        HorizontalLayout {
+            spacing: 12px;
+            horizontal-stretch: 1;
+
+            CodiacCheckbox {
+                checked: root.task.completed;
+                ring-color: Theme.priority-color(root.task.priority);
+                y: (parent.height - self.height) / 2;
+                toggled => { root.toggle-complete(root.task.id); }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 3px;
+                horizontal-stretch: 1;
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+
+                    Text {
+                        text: root.task.title;
+                        color: root.task.completed ? Theme.text-faint : Theme.text;
+                        font-size: Theme.font-body;
+                        font-weight: 500;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+
+                    if root.task.recurrence-label != "" : Image {
+                        source: @image-url("../../assets/icons/repeat.svg");
+                        width: 13px;
+                        height: 13px;
+                        y: (parent.height - self.height) / 2;
+                        colorize: Theme.text-faint;
+                    }
+                }
+
+                // Metadata chips row
+                if root.task.project-name != "" || root.task.due-label != "" || root.task.estimate-label != "" || root.task.subtask-total > 0 : HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+
+                    if root.task.project-name != "" : CodiacChip {
+                        label: root.task.project-name;
+                        chip-color: root.task.project-color;
+                        has-dot: true;
+                    }
+
+                    if root.task.due-label != "" : CodiacChip {
+                        label: root.task.due-label;
+                        chip-color: root.task.is-overdue ? Theme.danger : Theme.text-muted;
+                    }
+
+                    if root.task.estimate-label != "" : CodiacChip {
+                        label: root.task.estimate-label;
+                        chip-color: Theme.accent-end;
+                    }
+
+                    if root.task.subtask-total > 0 : CodiacChip {
+                        label: root.task.subtask-done + "/" + root.task.subtask-total;
+                        chip-color: Theme.text-muted;
+                    }
+                }
+            }
+        }
+
+        // Hover actions
+        HorizontalLayout {
+            spacing: 2px;
+            alignment: center;
+            opacity: ta.has-hover || root.is-selected ? 1.0 : 0.0;
+            animate opacity { duration: Theme.anim-fast; easing: ease-out; }
+
+            if !root.task.completed : CodiacIconButton {
+                icon: @image-url("../../assets/icons/focus.svg");
+                size: 28px;
+                icon-size: 14px;
+                hover-color: Theme.accent-end;
+                y: (parent.height - self.height) / 2;
+                clicked => { root.start-focus(root.task.id); }
+            }
+
+            if !root.task.completed : CodiacIconButton {
+                icon: @image-url("../../assets/icons/arrow-up.svg");
+                size: 26px;
+                icon-size: 13px;
+                y: (parent.height - self.height) / 2;
+                clicked => { root.move-up(root.task.id); }
+            }
+
+            if !root.task.completed : CodiacIconButton {
+                icon: @image-url("../../assets/icons/arrow-down.svg");
+                size: 26px;
+                icon-size: 13px;
+                y: (parent.height - self.height) / 2;
+                clicked => { root.move-down(root.task.id); }
+            }
+
+            CodiacIconButton {
+                icon: @image-url("../../assets/icons/edit.svg");
+                size: 28px;
+                icon-size: 14px;
+                y: (parent.height - self.height) / 2;
+                clicked => { root.select-task(root.task.id); }
+            }
+
+            CodiacIconButton {
+                icon: @image-url("../../assets/icons/trash.svg");
+                size: 28px;
+                icon-size: 14px;
+                hover-color: Theme.danger;
+                y: (parent.height - self.height) / 2;
+                clicked => { root.delete-task(root.task.id); }
+            }
+        }
+    }
+
+    // Strike-through line overlay for completed tasks
+    if root.task.completed : Rectangle {
+        x: 48px;
+        y: parent.height / 2 - 1px;
+        width: min(parent.width - 140px, 240px);
+        height: 1.5px;
+        background: Theme.text-faint.transparentize(0.4);
+    }
+}

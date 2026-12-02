@@ -1,0 +1,61 @@
+import { Theme } from "../theme.slint";
+import { ParsedChip } from "../types.slint";
+import { CodiacButton, CodiacChip, CodiacTextField } from "primitives.slint";
+
+export component QuickAddBar inherits VerticalLayout {
+    in-out property <string> text;
+    in property <[ParsedChip]> parsed-chips;
+    in property <string> placeholder: "Add a task... try \"Ship v1 !1 #launch ~30m tomorrow 3pm\"";
+    callback text-changed(string);
+    callback submit(string);
+
+    spacing: 8px;
+
+    public function focus-bar() {
+        field.focus-input();
+    }
+
+    HorizontalLayout {
+        spacing: 10px;
+
+        field := CodiacTextField {
+            horizontal-stretch: 1;
+            text <=> root.text;
+            placeholder: root.placeholder;
+            has-icon: true;
+            icon: @image-url("../../assets/icons/plus.svg");
+            edited(val) => { root.text-changed(val); }
+            accepted(val) => {
+                if val != "" {
+                    root.submit(val);
+                    root.text = "";
+                    root.text-changed("");
+                }
+            }
+        }
+
+        CodiacButton {
+            label: "Add";
+            enabled: root.text != "";
+            clicked => {
+                if root.text != "" {
+                    root.submit(root.text);
+                    root.text = "";
+                    root.text-changed("");
+                }
+            }
+        }
+    }
+
+    // Live parsed token chips
+    if parsed-chips.length > 0 : HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        padding-left: 4px;
+
+        for chip in root.parsed-chips : CodiacChip {
+            label: chip.label;
+            chip-color: chip.chip-color;
+        }
+    }
+}

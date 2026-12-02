@@ -1,0 +1,327 @@
+import { Theme } from "../theme.slint";
+import { ProjectItem } from "../types.slint";
+import { PlayerCard } from "player_card.slint";
+import { CodiacIconButton } from "primitives.slint";
+
+component NavRow inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> active: false;
+    in property <bool> compact: false;
+    in property <int> badge: 0;
+    callback clicked();
+
+    height: 36px;
+    border-radius: Theme.radius-control;
+    background: active ? Theme.accent-soft
+              : ta.has-hover ? Theme.surface-hover
+              : transparent;
+    animate background { duration: Theme.anim-fast; easing: ease-out; }
+
+    HorizontalLayout {
+        padding-left: compact ? 0px : 12px;
+        padding-right: compact ? 0px : 10px;
+        spacing: 10px;
+        alignment: compact ? center : space-between;
+
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: compact ? center : start;
+
+            Image {
+                source: root.icon;
+                width: 17px;
+                height: 17px;
+                y: (parent.height - self.height) / 2;
+                colorize: root.active ? Theme.accent-end : Theme.text-muted;
+            }
+
+            if !compact : Text {
+                text: root.label;
+                color: root.active ? Theme.text : Theme.text-muted;
+                font-size: Theme.font-body;
+                font-weight: root.active ? 600 : 500;
+                vertical-alignment: center;
+            }
+        }
+
+        if !compact && badge > 0 : Rectangle {
+            min-width: 22px;
+            height: 20px;
+            border-radius: 10px;
+            background: root.active ? Theme.accent-start.transparentize(0.75) : Theme.surface-raised;
+            y: (parent.height - self.height) / 2;
+
+            Text {
+                text: root.badge;
+                color: root.active ? Theme.text : Theme.text-muted;
+                font-size: 11px * Theme.text-scale;
+                font-weight: 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                width: 100%;
+                height: 100%;
+            }
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Sidebar inherits Rectangle {
+    in property <int> active-route: 0; // 0=Today, 1=Upcoming, 2=Projects, 3=All, 4=Quests, 5=Focus, 6=Stats, 7=Settings
+    in property <string> active-project-id: "";
+    in property <bool> compact: false;
+    in property <int> today-count: 0;
+    in property <int> upcoming-count: 0;
+    in property <bool> focus-running: false;
+    in property <string> focus-badge: "";
+
+    // Player card props
+    in property <string> display-name: "Explorer";
+    in property <string> monogram: "E";
+    in property <int> level: 1;
+    in property <string> rank-title: "Stargazer";
+    in property <int> xp-in-level: 0;
+    in property <int> xp-for-next: 100;
+    in property <int> streak-days: 0;
+    in property <int> streak-freezes: 0;
+
+    in property <[ProjectItem]> projects;
+
+    callback navigate(int);
+    callback select-project(string);
+    callback new-project-clicked();
+    callback open-command-palette();
+
+    width: compact ? 74px : 244px;
+    background: Theme.surface;
+    animate width { duration: Theme.anim-base; easing: ease-out; }
+
+    // Right 1px divider
+    Rectangle {
+        x: parent.width - 1px;
+        y: 0;
+        width: 1px;
+        height: 100%;
+        background: Theme.border;
+    }
+
+    VerticalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        padding: compact ? 10px : 14px;
+        spacing: 12px;
+
+        // Logo + Command Palette button
+        HorizontalLayout {
+            alignment: compact ? center : space-between;
+            height: 32px;
+
+            HorizontalLayout {
+                spacing: 9px;
+                alignment: center;
+
+                Image {
+                    source: @image-url("../../assets/illustrations/logo.svg");
+                    width: 26px;
+                    height: 26px;
+                    y: (parent.height - self.height) / 2;
+                }
+
+                if !compact : Text {
+                    text: "Codiac";
+                    color: Theme.text;
+                    font-size: Theme.font-body-lg;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+            }
+
+            if !compact : CodiacIconButton {
+                icon: @image-url("../../assets/icons/command.svg");
+                size: 28px;
+                icon-size: 14px;
+                clicked => { root.open-command-palette(); }
+            }
+        }
+
+        // Player card
+        PlayerCard {
+            display-name: root.display-name;
+            monogram: root.monogram;
+            level: root.level;
+            rank-title: root.rank-title;
+            xp-in-level: root.xp-in-level;
+            xp-for-next: root.xp-for-next;
+            streak-days: root.streak-days;
+            streak-freezes: root.streak-freezes;
+            compact: root.compact;
+        }
+
+        // Main Navigation
+        VerticalLayout {
+            spacing: 3px;
+
+            NavRow {
+                label: "Today";
+                icon: @image-url("../../assets/icons/today.svg");
+                active: root.active-route == 0;
+                compact: root.compact;
+                badge: root.today-count;
+                clicked => { root.navigate(0); }
+            }
+
+            NavRow {
+                label: "Upcoming";
+                icon: @image-url("../../assets/icons/upcoming.svg");
+                active: root.active-route == 1;
+                compact: root.compact;
+                badge: root.upcoming-count;
+                clicked => { root.navigate(1); }
+            }
+
+            NavRow {
+                label: "Projects";
+                icon: @image-url("../../assets/icons/projects.svg");
+                active: root.active-route == 2 && root.active-project-id == "";
+                compact: root.compact;
+                clicked => { root.navigate(2); }
+            }
+
+            NavRow {
+                label: "All Tasks";
+                icon: @image-url("../../assets/icons/all.svg");
+                active: root.active-route == 3;
+                compact: root.compact;
+                clicked => { root.navigate(3); }
+            }
+
+            Rectangle { height: 6px; }
+
+            NavRow {
+                label: "Quests & Badges";
+                icon: @image-url("../../assets/icons/quests.svg");
+                active: root.active-route == 4;
+                compact: root.compact;
+                clicked => { root.navigate(4); }
+            }
+
+            NavRow {
+                label: root.focus-running ? ("Focus  " + root.focus-badge) : "Focus";
+                icon: @image-url("../../assets/icons/focus.svg");
+                active: root.active-route == 5;
+                compact: root.compact;
+                clicked => { root.navigate(5); }
+            }
+
+            NavRow {
+                label: "Stats";
+                icon: @image-url("../../assets/icons/stats.svg");
+                active: root.active-route == 6;
+                compact: root.compact;
+                clicked => { root.navigate(6); }
+            }
+        }
+
+        // Projects list
+        if !compact : VerticalLayout {
+            vertical-stretch: 1;
+            spacing: 6px;
+
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 4px;
+                alignment: space-between;
+
+                Text {
+                    text: "PROJECTS";
+                    color: Theme.text-faint;
+                    font-size: 11px * Theme.text-scale;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+
+                CodiacIconButton {
+                    icon: @image-url("../../assets/icons/plus.svg");
+                    size: 24px;
+                    icon-size: 13px;
+                    clicked => { root.new-project-clicked(); }
+                }
+            }
+
+            Flickable {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    spacing: 2px;
+                    alignment: start;
+
+                    for proj in root.projects : Rectangle {
+                        height: 32px;
+                        border-radius: Theme.radius-sm;
+                        background: (root.active-route == 2 && root.active-project-id == proj.id)
+                                  ? Theme.accent-soft
+                                  : pta.has-hover ? Theme.surface-hover : transparent;
+
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 9px;
+                            alignment: space-between;
+
+                            HorizontalLayout {
+                                spacing: 9px;
+                                horizontal-stretch: 1;
+
+                                Rectangle {
+                                    width: 8px;
+                                    height: 8px;
+                                    border-radius: 4px;
+                                    background: proj.color;
+                                    y: (parent.height - self.height) / 2;
+                                }
+
+                                Text {
+                                    text: proj.name;
+                                    color: (root.active-route == 2 && root.active-project-id == proj.id) ? Theme.text : Theme.text-muted;
+                                    font-size: Theme.font-body;
+                                    font-weight: 500;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+
+                            if proj.open-count > 0 : Text {
+                                text: proj.open-count;
+                                color: Theme.text-faint;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        pta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.select-project(proj.id); }
+                        }
+                    }
+                }
+            }
+        }
+
+        if compact : Rectangle { vertical-stretch: 1; }
+
+        // Bottom Settings nav
+        NavRow {
+            label: "Settings";
+            icon: @image-url("../../assets/icons/settings.svg");
+            active: root.active-route == 7;
+            compact: root.compact;
+            clicked => { root.navigate(7); }
+        }
+    }
+}

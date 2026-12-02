@@ -1,0 +1,495 @@
+import { Theme } from "../theme.slint";
+import { CommandItem, ConfettiParticle, ParsedChip } from "../types.slint";
+import { CodiacButton, CodiacCard, CodiacChip, CodiacTextField } from "primitives.slint";
+import { QuickAddBar } from "quick_add.slint";
+
+// Full-screen Level-Up celebration modal with confetti particles
+export component LevelUpModal inherits Rectangle {
+    in property <bool> open: false;
+    in property <int> new-level: 2;
+    in property <string> new-rank: "Navigator";
+    in property <[ConfettiParticle]> particles;
+    callback dismissed();
+
+    visible: open;
+    background: Theme.overlay-scrim;
+
+    TouchArea { clicked => { root.dismissed(); } }
+
+    // Lightweight confetti particles driven by a single finite timer in Rust
+    for p in root.particles : Rectangle {
+        x: parent.width * p.x;
+        y: parent.height * p.y;
+        width: p.size;
+        height: p.size;
+        border-radius: p.size / 2;
+        background: p.color;
+        opacity: p.opacity;
+    }
+
+    CodiacCard {
+        width: 420px;
+        height: 320px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        raised: true;
+        glow-border: Theme.xp-gold;
+
+        VerticalLayout {
+            padding: 32px;
+            spacing: 14px;
+            alignment: center;
+
+            Text {
+                text: "LEVEL UP";
+                color: Theme.xp-gold;
+                font-size: Theme.font-caption;
+                font-weight: 700;
+                horizontal-alignment: center;
+                letter-spacing: 2px;
+            }
+
+            Rectangle {
+                width: 96px;
+                height: 96px;
+                border-radius: 48px;
+                x: (parent.width - self.width) / 2;
+                background: Theme.accent-gradient;
+
+                Text {
+                    text: root.new-level;
+                    color: Theme.text-on-accent;
+                    font-size: Theme.font-level;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    width: 100%;
+                    height: 100%;
+                }
+            }
+
+            Text {
+                text: root.new-rank;
+                color: Theme.text;
+                font-size: Theme.font-page;
+                font-weight: 700;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: "Your focus is paying off. Keep the momentum going.";
+                color: Theme.text-muted;
+                font-size: Theme.font-body;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                alignment: center;
+                padding-top: 8px;
+                CodiacButton {
+                    label: "Continue";
+                    clicked => { root.dismissed(); }
+                }
+            }
+        }
+    }
+}
+
+// Command Palette (Cmd+K)
+export component CommandPaletteModal inherits Rectangle {
+    in property <bool> open: false;
+    in-out property <string> query: "";
+    in property <[CommandItem]> items;
+    callback query-changed(string);
+    callback execute(string);
+    callback closed();
+
+    visible: open;
+    background: Theme.overlay-scrim;
+
+    TouchArea { clicked => { root.closed(); } }
+
+    CodiacCard {
+        width: 520px;
+        height: 380px;
+        x: (parent.width - self.width) / 2;
+        y: 96px;
+        raised: true;
+        glow-border: Theme.accent-start.transparentize(0.4);
+
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+
+            CodiacTextField {
+                text <=> root.query;
+                placeholder: "Jump to a screen or run an action...";
+                has-icon: true;
+                icon: @image-url("../../assets/icons/command.svg");
+                edited(val) => { root.query-changed(val); }
+                accepted => {
+                    if root.items.length > 0 {
+                        root.execute(root.items[0].id);
+                    }
+                }
+            }
+
+            Flickable {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    spacing: 4px;
+                    alignment: start;
+
+                    for item in root.items : Rectangle {
+                        height: 40px;
+                        border-radius: Theme.radius-sm;
+                        background: cta.has-hover ? Theme.surface-hover : transparent;
+
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            alignment: space-between;
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text {
+                                    text: item.title;
+                                    color: Theme.text;
+                                    font-size: Theme.font-body;
+                                    font-weight: 500;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    text: item.category;
+                                    color: Theme.text-faint;
+                                    font-size: Theme.font-caption;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            if item.shortcut != "" : CodiacChip {
+                                label: item.shortcut;
+                                chip-color: Theme.text-muted;
+                                y: (parent.height - self.height) / 2;
+                            }
+                        }
+
+                        cta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.execute(item.id); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Floating Quick-Add Modal (triggered by Global Hotkey or Cmd+N)
+export component QuickAddModal inherits Rectangle {
+    in property <bool> open: false;
+    in-out property <string> text: "";
+    in property <[ParsedChip]> parsed-chips;
+    callback text-changed(string);
+    callback submit(string);
+    callback closed();
+
+    visible: open;
+    background: Theme.overlay-scrim;
+
+    TouchArea { clicked => { root.closed(); } }
+
+    CodiacCard {
+        width: 560px;
+        height: parsed-chips.length > 0 ? 156px : 124px;
+        x: (parent.width - self.width) / 2;
+        y: 120px;
+        raised: true;
+        glow-border: Theme.accent-end.transparentize(0.35);
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                Text {
+                    text: "Quick Capture";
+                    color: Theme.text;
+                    font-size: Theme.font-body-lg;
+                    font-weight: 600;
+                }
+                Text {
+                    text: "Enter to save  |  Esc to cancel";
+                    color: Theme.text-faint;
+                    font-size: Theme.font-caption;
+                    vertical-alignment: center;
+                }
+            }
+
+            QuickAddBar {
+                text <=> root.text;
+                parsed-chips: root.parsed-chips;
+                text-changed(v) => { root.text-changed(v); }
+                submit(v) => {
+                    root.submit(v);
+                    root.closed();
+                }
+            }
+        }
+    }
+}
+
+// New Project Modal
+export component NewProjectModal inherits Rectangle {
+    in property <bool> open: false;
+    in-out property <string> name: "";
+    in-out property <string> color-hex: "#7C5CFF";
+    callback create(string, string);
+    callback closed();
+
+    visible: open;
+    background: Theme.overlay-scrim;
+
+    TouchArea { clicked => { root.closed(); } }
+
+    CodiacCard {
+        width: 400px;
+        height: 240px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        raised: true;
+
+        VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+
+            Text {
+                text: "New Project";
+                color: Theme.text;
+                font-size: Theme.font-section;
+                font-weight: 700;
+            }
+
+            CodiacTextField {
+                text <=> root.name;
+                placeholder: "Project name (e.g. Launch, Health)";
+                accepted(v) => {
+                    if v != "" {
+                        root.create(v, root.color-hex);
+                        root.name = "";
+                        root.closed();
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: start;
+
+                for hex in ["#7C5CFF", "#22D3EE", "#34D399", "#FFC857", "#FB923C", "#F87171", "#EC4899"] : Rectangle {
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 13px;
+                    background: hex == "#7C5CFF" ? #7C5CFF
+                              : hex == "#22D3EE" ? #22D3EE
+                              : hex == "#34D399" ? #34D399
+                              : hex == "#FFC857" ? #FFC857
+                              : hex == "#FB923C" ? #FB923C
+                              : hex == "#F87171" ? #F87171
+                              : #EC4899;
+                    border-width: root.color-hex == hex ? 2.5px : 0px;
+                    border-color: Theme.text;
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.color-hex = hex; }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
+                CodiacButton { label: "Cancel"; variant: "ghost"; clicked => { root.closed(); } }
+                CodiacButton {
+                    label: "Create Project";
+                    enabled: root.name != "";
+                    clicked => {
+                        root.create(root.name, root.color-hex);
+                        root.name = "";
+                        root.closed();
+                    }
+                }
+            }
+        }
+    }
+}
+
+// 3-step First-Launch Onboarding Modal
+export component OnboardingModal inherits Rectangle {
+    in property <bool> open: false;
+    in-out property <int> step: 0;
+    in-out property <string> display-name: "Explorer";
+    in-out property <bool> dark-mode: true;
+    in-out property <int> accent-preset: 0;
+    in-out property <int> daily-goal: 3;
+
+    callback preview-theme(bool, int);
+    callback finish(string, bool, int, int);
+
+    visible: open;
+    background: Theme.overlay-scrim;
+
+    CodiacCard {
+        width: 480px;
+        height: 370px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        raised: true;
+        glow-border: Theme.accent-start;
+
+        VerticalLayout {
+            padding: 32px;
+            spacing: 18px;
+            alignment: space-between;
+
+            // Step indicator
+            HorizontalLayout {
+                spacing: 8px;
+                for s in [0, 1, 2] : Rectangle {
+                    horizontal-stretch: 1;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: s <= root.step ? Theme.accent-start : Theme.border-strong;
+                }
+            }
+
+            // Step 0: Name
+            if step == 0 : VerticalLayout {
+                spacing: 12px;
+                vertical-stretch: 1;
+                alignment: center;
+
+                Text {
+                    text: "Welcome to Codiac Tasks";
+                    color: Theme.text;
+                    font-size: Theme.font-page;
+                    font-weight: 700;
+                }
+                Text {
+                    text: "Tasks come first, the game sits on top. What should we call you?";
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                    wrap: word-wrap;
+                }
+                CodiacTextField {
+                    text <=> root.display-name;
+                    placeholder: "Your name";
+                }
+            }
+
+            // Step 1: Theme & Accent
+            if step == 1 : VerticalLayout {
+                spacing: 14px;
+                vertical-stretch: 1;
+                alignment: center;
+
+                Text {
+                    text: "Choose your atmosphere";
+                    color: Theme.text;
+                    font-size: Theme.font-section;
+                    font-weight: 700;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    CodiacButton {
+                        label: "Deep Space (Dark)";
+                        variant: root.dark-mode ? "primary" : "secondary";
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.dark-mode = true;
+                            root.preview-theme(true, root.accent-preset);
+                        }
+                    }
+                    CodiacButton {
+                        label: "Daylight (Light)";
+                        variant: !root.dark-mode ? "primary" : "secondary";
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.dark-mode = false;
+                            root.preview-theme(false, root.accent-preset);
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    for preset in [0, 1, 2, 3] : CodiacButton {
+                        label: preset == 0 ? "Cosmic" : preset == 1 ? "Aurora" : preset == 2 ? "Solar" : "Nebula";
+                        variant: root.accent-preset == preset ? "primary" : "secondary";
+                        compact: true;
+                        horizontal-stretch: 1;
+                        clicked => {
+                            root.accent-preset = preset;
+                            root.preview-theme(root.dark-mode, preset);
+                        }
+                    }
+                }
+            }
+
+            // Step 2: Daily Goal
+            if step == 2 : VerticalLayout {
+                spacing: 14px;
+                vertical-stretch: 1;
+                alignment: center;
+
+                Text {
+                    text: "Set your daily streak goal";
+                    color: Theme.text;
+                    font-size: Theme.font-section;
+                    font-weight: 700;
+                }
+                Text {
+                    text: "Complete this many tasks each day to extend your streak. You can change it anytime.";
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    for g in [1, 2, 3, 5, 8] : CodiacButton {
+                        label: g + (g == 1 ? " task" : " tasks");
+                        variant: root.daily-goal == g ? "primary" : "secondary";
+                        compact: true;
+                        horizontal-stretch: 1;
+                        clicked => { root.daily-goal = g; }
+                    }
+                }
+            }
+
+            // Footer buttons
+            HorizontalLayout {
+                alignment: space-between;
+
+                if step > 0 : CodiacButton {
+                    label: "Back";
+                    variant: "ghost";
+                    clicked => { root.step -= 1; }
+                }
+                if step == 0 : Rectangle {}
+
+                CodiacButton {
+                    label: step < 2 ? "Next" : "Launch Workspace";
+                    clicked => {
+                        if root.step < 2 {
+                            root.step += 1;
+                        } else {
+                            root.finish(root.display-name == "" ? "Explorer" : root.display-name, root.dark-mode, root.accent-preset, root.daily-goal);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

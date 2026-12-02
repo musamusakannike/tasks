@@ -1,0 +1,304 @@
+import { Theme } from "../theme.slint";
+import { ProjectItem, SubtaskItem, TaskItem } from "../types.slint";
+import { CodiacButton, CodiacCheckbox, CodiacIconButton, CodiacTextField } from "primitives.slint";
+
+component PillOption inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    in property <color> active-color: Theme.accent-start;
+    callback clicked();
+
+    height: 28px;
+    border-radius: Theme.radius-sm;
+    background: selected ? active-color.transparentize(0.78) : Theme.surface-raised;
+    border-width: 1px;
+    border-color: selected ? active-color : Theme.border;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        alignment: center;
+        Text {
+            text: root.label;
+            color: selected ? active-color : Theme.text-muted;
+            font-size: Theme.font-caption;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component DetailDrawer inherits Rectangle {
+    in property <bool> open: false;
+    in property <TaskItem> task;
+    in property <[SubtaskItem]> subtasks;
+    in property <[ProjectItem]> projects;
+
+    in-out property <string> edit-title: "";
+    in-out property <string> edit-notes: "";
+    in-out property <string> edit-due: "";
+    in-out property <string> new-subtask-text: "";
+
+    callback close();
+    callback save-task(string, string, string, int, string, string, string, string);
+    callback add-subtask(string, string);
+    callback toggle-subtask(string);
+    callback delete-subtask(string);
+    callback delete-task(string);
+    callback start-focus(string);
+
+    width: open ? 360px : 0px;
+    clip: true;
+    background: Theme.surface;
+    animate width { duration: Theme.anim-panel; easing: ease-out; }
+
+    // Left 1px divider
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 1px;
+        height: 100%;
+        background: Theme.border;
+    }
+
+    if open : Flickable {
+        width: 360px;
+        height: 100%;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 16px;
+            alignment: start;
+
+            // Header
+            HorizontalLayout {
+                alignment: space-between;
+
+                Text {
+                    text: "Task Details";
+                    color: Theme.text-muted;
+                    font-size: Theme.font-caption;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+
+                HorizontalLayout {
+                    spacing: 4px;
+                    CodiacIconButton {
+                        icon: @image-url("../../assets/icons/focus.svg");
+                        size: 28px;
+                        icon-size: 15px;
+                        hover-color: Theme.accent-end;
+                        clicked => { root.start-focus(root.task.id); }
+                    }
+                    CodiacIconButton {
+                        icon: @image-url("../../assets/icons/x.svg");
+                        size: 28px;
+                        icon-size: 15px;
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+
+            // Title
+            VerticalLayout {
+                spacing: 6px;
+                Text { text: "Title"; color: Theme.text-muted; font-size: Theme.font-caption; font-weight: 600; }
+                CodiacTextField {
+                    text <=> root.edit-title;
+                    placeholder: "Task title";
+                    accepted => {
+                        root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, root.task.effort, root.task.project-id, root.edit-due, root.task.recurrence-code);
+                    }
+                }
+            }
+
+            // Priority
+            VerticalLayout {
+                spacing: 6px;
+                Text { text: "Priority"; color: Theme.text-muted; font-size: Theme.font-caption; font-weight: 600; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    PillOption {
+                        label: "P1"; selected: root.task.priority == 1; active-color: Theme.p1;
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, 1, root.task.effort, root.task.project-id, root.edit-due, root.task.recurrence-code); }
+                    }
+                    PillOption {
+                        label: "P2"; selected: root.task.priority == 2; active-color: Theme.p2;
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, 2, root.task.effort, root.task.project-id, root.edit-due, root.task.recurrence-code); }
+                    }
+                    PillOption {
+                        label: "P3"; selected: root.task.priority == 3; active-color: Theme.p3;
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, 3, root.task.effort, root.task.project-id, root.edit-due, root.task.recurrence-code); }
+                    }
+                    PillOption {
+                        label: "P4"; selected: root.task.priority == 4; active-color: Theme.p4;
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, 4, root.task.effort, root.task.project-id, root.edit-due, root.task.recurrence-code); }
+                    }
+                }
+            }
+
+            // Effort
+            VerticalLayout {
+                spacing: 6px;
+                Text { text: "Effort (XP Multiplier)"; color: Theme.text-muted; font-size: Theme.font-caption; font-weight: 600; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    PillOption {
+                        label: "S (1.0x)"; selected: root.task.effort == "S";
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, "S", root.task.project-id, root.edit-due, root.task.recurrence-code); }
+                    }
+                    PillOption {
+                        label: "M (1.5x)"; selected: root.task.effort == "M";
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, "M", root.task.project-id, root.edit-due, root.task.recurrence-code); }
+                    }
+                    PillOption {
+                        label: "L (2.0x)"; selected: root.task.effort == "L";
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, "L", root.task.project-id, root.edit-due, root.task.recurrence-code); }
+                    }
+                }
+            }
+
+            // Due Date
+            VerticalLayout {
+                spacing: 6px;
+                Text { text: "Due Date (YYYY-MM-DD or \"today\" / \"tomorrow\")"; color: Theme.text-muted; font-size: Theme.font-caption; font-weight: 600; }
+                CodiacTextField {
+                    text <=> root.edit-due;
+                    placeholder: "e.g. 2026-12-05 or tomorrow";
+                    accepted => {
+                        root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, root.task.effort, root.task.project-id, root.edit-due, root.task.recurrence-code);
+                    }
+                }
+            }
+
+            // Recurrence
+            VerticalLayout {
+                spacing: 6px;
+                Text { text: "Recurrence"; color: Theme.text-muted; font-size: Theme.font-caption; font-weight: 600; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    PillOption {
+                        label: "None"; selected: root.task.recurrence-code == "";
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, root.task.effort, root.task.project-id, root.edit-due, ""); }
+                    }
+                    PillOption {
+                        label: "Daily"; selected: root.task.recurrence-code == "daily";
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, root.task.effort, root.task.project-id, root.edit-due, "daily"); }
+                    }
+                    PillOption {
+                        label: "Weekdays"; selected: root.task.recurrence-code == "weekdays";
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, root.task.effort, root.task.project-id, root.edit-due, "weekdays"); }
+                    }
+                    PillOption {
+                        label: "Weekly"; selected: root.task.recurrence-code == "weekly";
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, root.task.effort, root.task.project-id, root.edit-due, "weekly"); }
+                    }
+                }
+            }
+
+            // Project
+            VerticalLayout {
+                spacing: 6px;
+                Text { text: "Project"; color: Theme.text-muted; font-size: Theme.font-caption; font-weight: 600; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    PillOption {
+                        label: "Inbox"; selected: root.task.project-id == "";
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, root.task.effort, "", root.edit-due, root.task.recurrence-code); }
+                    }
+                    for proj in root.projects : PillOption {
+                        label: proj.name;
+                        selected: root.task.project-id == proj.id;
+                        active-color: proj.color;
+                        clicked => { root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, root.task.effort, proj.id, root.edit-due, root.task.recurrence-code); }
+                    }
+                }
+            }
+
+            // Notes
+            VerticalLayout {
+                spacing: 6px;
+                Text { text: "Notes"; color: Theme.text-muted; font-size: Theme.font-caption; font-weight: 600; }
+                CodiacTextField {
+                    text <=> root.edit-notes;
+                    placeholder: "Add notes or context...";
+                    accepted => {
+                        root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, root.task.effort, root.task.project-id, root.edit-due, root.task.recurrence-code);
+                    }
+                }
+            }
+
+            // Subtasks
+            VerticalLayout {
+                spacing: 8px;
+                Text { text: "Subtasks (+5 XP each)"; color: Theme.text-muted; font-size: Theme.font-caption; font-weight: 600; }
+
+                for sub in root.subtasks : HorizontalLayout {
+                    spacing: 8px;
+                    height: 30px;
+
+                    CodiacCheckbox {
+                        checked: sub.completed;
+                        ring-color: Theme.accent-end;
+                        y: (parent.height - self.height) / 2;
+                        toggled => { root.toggle-subtask(sub.id); }
+                    }
+
+                    Text {
+                        text: sub.title;
+                        color: sub.completed ? Theme.text-faint : Theme.text;
+                        font-size: Theme.font-body;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+
+                    CodiacIconButton {
+                        icon: @image-url("../../assets/icons/x.svg");
+                        size: 24px;
+                        icon-size: 12px;
+                        y: (parent.height - self.height) / 2;
+                        clicked => { root.delete-subtask(sub.id); }
+                    }
+                }
+
+                CodiacTextField {
+                    text <=> root.new-subtask-text;
+                    placeholder: "Add a subtask and press Enter...";
+                    accepted(val) => {
+                        if val != "" {
+                            root.add-subtask(root.task.id, val);
+                            root.new-subtask-text = "";
+                        }
+                    }
+                }
+            }
+
+            // Save & Delete actions
+            HorizontalLayout {
+                spacing: 10px;
+                padding-top: 8px;
+
+                CodiacButton {
+                    label: "Save Changes";
+                    horizontal-stretch: 1;
+                    clicked => {
+                        root.save-task(root.task.id, root.edit-title, root.edit-notes, root.task.priority, root.task.effort, root.task.project-id, root.edit-due, root.task.recurrence-code);
+                    }
+                }
+
+                CodiacButton {
+                    label: "Delete";
+                    variant: "danger";
+                    clicked => { root.delete-task(root.task.id); }
+                }
+            }
+        }
+    }
+}

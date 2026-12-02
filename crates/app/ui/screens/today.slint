@@ -1,0 +1,298 @@
+import { Theme } from "../theme.slint";
+import { ParsedChip, QuestItem, TaskItem } from "../types.slint";
+import { CodiacCard, CodiacChip, CodiacEmptyState, CodiacProgressBar, CodiacProgressRing } from "../components/primitives.slint";
+import { QuickAddBar } from "../components/quick_add.slint";
+import { TaskRow } from "../components/task_row.slint";
+
+export component TodayScreen inherits Flickable {
+    in property <string> greeting: "Good evening, Explorer.";
+    in property <string> subtitle: "Let's get things done.";
+    in property <int> daily-done: 0;
+    in property <int> daily-goal: 1;
+    in property <[QuestItem]> quests;
+    in property <[TaskItem]> overdue-tasks;
+    in property <[TaskItem]> today-tasks;
+    in property <[TaskItem]> done-today-tasks;
+    in property <string> selected-task-id: "";
+    in-out property <string> quick-add-text: "";
+    in property <[ParsedChip]> parsed-chips;
+
+    property <bool> done-expanded: true;
+
+    callback quick-add-changed(string);
+    callback quick-add-submit(string);
+    callback toggle-task(string);
+    callback select-task(string);
+    callback start-focus(string);
+    callback move-task-up(string);
+    callback move-task-down(string);
+    callback delete-task(string);
+
+    public function focus-quick-add() {
+        qa.focus-bar();
+    }
+
+    content-width: self.width;
+
+    VerticalLayout {
+        padding: Theme.space-8;
+        spacing: Theme.space-6;
+        alignment: start;
+
+        // Greeting + Daily Goal Ring
+        HorizontalLayout {
+            alignment: space-between;
+            spacing: Theme.space-4;
+
+            VerticalLayout {
+                spacing: 4px;
+                alignment: center;
+                horizontal-stretch: 1;
+
+                Text {
+                    text: root.greeting;
+                    color: Theme.text;
+                    font-size: Theme.font-page;
+                    font-weight: 700;
+                    overflow: elide;
+                }
+
+                Text {
+                    text: root.subtitle;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                }
+            }
+
+            // Daily Goal Progress Ring Card
+            CodiacCard {
+                width: 176px;
+                height: 68px;
+                raised: true;
+                glow-border: daily-done >= daily-goal ? Theme.success.transparentize(0.4) : Theme.border;
+
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 12px;
+                    alignment: start;
+
+                    CodiacProgressRing {
+                        ring-size: 44px;
+                        stroke-w: 4.5px;
+                        progress: root.daily-goal > 0 ? min(1.0, (root.daily-done * 1.0) / (root.daily-goal * 1.0)) : 0.0;
+                        ring-color: root.daily-done >= root.daily-goal ? Theme.success : Theme.accent-end;
+                        y: (parent.height - self.height) / 2;
+
+                        Text {
+                            text: root.daily-done + "/" + root.daily-goal;
+                            color: Theme.text;
+                            font-size: 11px * Theme.text-scale;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: 100%;
+                            height: 100%;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text {
+                            text: "Daily Goal";
+                            color: Theme.text;
+                            font-size: Theme.font-caption;
+                            font-weight: 600;
+                        }
+                        Text {
+                            text: root.daily-done >= root.daily-goal ? "Streak safe!" : "Keep going";
+                            color: root.daily-done >= root.daily-goal ? Theme.success : Theme.text-muted;
+                            font-size: 11px * Theme.text-scale;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Daily Quests compact strip (3 cards)
+        if root.quests.length > 0 : HorizontalLayout {
+            spacing: 12px;
+
+            for q in root.quests : CodiacCard {
+                horizontal-stretch: 1;
+                height: 76px;
+                glow-border: q.completed ? Theme.success.transparentize(0.45) : Theme.border;
+
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 8px;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        spacing: 6px;
+
+                        Text {
+                            text: q.title;
+                            color: q.completed ? Theme.success : Theme.text;
+                            font-size: Theme.font-caption;
+                            font-weight: 600;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+
+                        CodiacChip {
+                            label: q.completed ? "Done" : ("+" + q.reward-xp + " XP");
+                            chip-color: q.completed ? Theme.success : Theme.xp-gold;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: space-between;
+
+                        CodiacProgressBar {
+                            horizontal-stretch: 1;
+                            progress: q.target > 0 ? (q.progress * 1.0) / (q.target * 1.0) : 0.0;
+                            bar-height: 5px;
+                            y: (parent.height - self.height) / 2;
+                        }
+
+                        Text {
+                            text: q.progress + "/" + q.target;
+                            color: Theme.text-muted;
+                            font-size: 11px * Theme.text-scale;
+                            font-weight: 600;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Always-visible Quick Add Bar
+        qa := QuickAddBar {
+            text <=> root.quick-add-text;
+            parsed-chips: root.parsed-chips;
+            text-changed(v) => { root.quick-add-changed(v); }
+            submit(v) => { root.quick-add-submit(v); }
+        }
+
+        // Overdue Section
+        if root.overdue-tasks.length > 0 : VerticalLayout {
+            spacing: 8px;
+
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: "Overdue";
+                    color: Theme.danger;
+                    font-size: Theme.font-body;
+                    font-weight: 700;
+                }
+                CodiacChip {
+                    label: root.overdue-tasks.length;
+                    chip-color: Theme.danger;
+                }
+            }
+
+            for t in root.overdue-tasks : TaskRow {
+                task: t;
+                is-selected: t.id == root.selected-task-id;
+                toggle-complete(id) => { root.toggle-task(id); }
+                select-task(id) => { root.select-task(id); }
+                start-focus(id) => { root.start-focus(id); }
+                move-up(id) => { root.move-task-up(id); }
+                move-down(id) => { root.move-task-down(id); }
+                delete-task(id) => { root.delete-task(id); }
+            }
+        }
+
+        // Today Open Section
+        if root.today-tasks.length > 0 : VerticalLayout {
+            spacing: 8px;
+
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: "Today";
+                    color: Theme.text;
+                    font-size: Theme.font-body;
+                    font-weight: 700;
+                }
+                CodiacChip {
+                    label: root.today-tasks.length;
+                    chip-color: Theme.accent-end;
+                }
+            }
+
+            for t in root.today-tasks : TaskRow {
+                task: t;
+                is-selected: t.id == root.selected-task-id;
+                toggle-complete(id) => { root.toggle-task(id); }
+                select-task(id) => { root.select-task(id); }
+                start-focus(id) => { root.start-focus(id); }
+                move-up(id) => { root.move-task-up(id); }
+                move-down(id) => { root.move-task-down(id); }
+                delete-task(id) => { root.delete-task(id); }
+            }
+        }
+
+        // Empty State when no open tasks remain
+        if root.overdue-tasks.length == 0 && root.today-tasks.length == 0 : CodiacEmptyState {
+            illustration: @image-url("../../assets/illustrations/rocket.svg");
+            title: "Nice. Inbox zero.";
+            subtitle: "Everything for today is clear. Add a new task above or enjoy the calm.";
+        }
+
+        // Done Today (collapsible)
+        if root.done-today-tasks.length > 0 : VerticalLayout {
+            spacing: 8px;
+
+            Rectangle {
+                height: 28px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+
+                    Image {
+                        source: root.done-expanded
+                              ? @image-url("../../assets/icons/chevron-down.svg")
+                              : @image-url("../../assets/icons/chevron-right.svg");
+                        width: 15px;
+                        height: 15px;
+                        y: (parent.height - self.height) / 2;
+                        colorize: Theme.text-muted;
+                    }
+
+                    Text {
+                        text: "Done today (" + root.done-today-tasks.length + ")";
+                        color: Theme.text-muted;
+                        font-size: Theme.font-body;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.done-expanded = !root.done-expanded; }
+                }
+            }
+
+            if root.done-expanded : VerticalLayout {
+                spacing: 6px;
+                for t in root.done-today-tasks : TaskRow {
+                    task: t;
+                    is-selected: t.id == root.selected-task-id;
+                    toggle-complete(id) => { root.toggle-task(id); }
+                    select-task(id) => { root.select-task(id); }
+                    start-focus(id) => { root.start-focus(id); }
+                    move-up(id) => { root.move-task-up(id); }
+                    move-down(id) => { root.move-task-down(id); }
+                    delete-task(id) => { root.delete-task(id); }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,102 @@
+// Shared UI data structs passed between Rust AppController and Slint views.
+
+export struct ProjectItem {
+    id: string,
+    name: string,
+    color: color,
+    color-hex: string,
+    open-count: int,
+}
+
+export struct ParsedChip {
+    label: string,
+    kind: int, // 0=priority, 1=project, 2=estimate, 3=due, 4=effort
+    chip-color: color,
+}
+
+export struct TaskItem {
+    id: string,
+    title: string,
+    notes: string,
+    priority: int,        // 1..4
+    effort: string,       // "S" | "M" | "L"
+    estimate-label: string,
+    estimate-min: int,
+    due-label: string,
+    due-iso: string,
+    is-overdue: bool,
+    project-id: string,
+    project-name: string,
+    project-color: color,
+    recurrence-label: string,
+    recurrence-code: string, // "" | "daily" | "weekdays" | "weekly" | "monthly" | "every3d"
+    completed: bool,
+    subtask-done: int,
+    subtask-total: int,
+    selected: bool,
+    group-header: string, // used in Upcoming view
+}
+
+export struct SubtaskItem {
+    id: string,
+    title: string,
+    completed: bool,
+}
+
+export struct QuestItem {
+    id: string,
+    title: string,
+    progress: int,
+    target: int,
+    reward-xp: int,
+    completed: bool,
+}
+
+export struct AchievementItem {
+    id: string,
+    title: string,
+    description: string,
+    rarity: int, // 0=Common, 1=Rare, 2=Epic, 3=Legendary
+    rarity-label: string,
+    progress: int,
+    target: int,
+    xp-reward: int,
+    unlocked: bool,
+    hidden: bool,
+    unlocked-label: string,
+}
+
+export struct XpBarPoint {
+    label: string,
+    xp: int,
+    ratio: float,
+}
+
+export struct HeatmapCell {
+    day-label: string,
+    count: int,
+    level: int, // 0..4 intensity
+}
+
+export struct ProjectStatItem {
+    name: string,
+    color: color,
+    completed: int,
+    open: int,
+    ratio: float,
+}
+
+export struct CommandItem {
+    id: string,
+    title: string,
+    shortcut: string,
+    category: string,
+}
+
+export struct ConfettiParticle {
+    x: float,     // 0..1 normalized
+    y: float,     // 0..1 normalized
+    size: length,
+    color: color,
+    opacity: float,
+}

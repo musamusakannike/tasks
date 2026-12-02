@@ -1,0 +1,190 @@
+import { Theme } from "../theme.slint";
+import { AchievementItem, QuestItem } from "../types.slint";
+import { CodiacCard, CodiacChip, CodiacEmptyState, CodiacProgressBar } from "../components/primitives.slint";
+
+export component QuestsScreen inherits Flickable {
+    in property <[QuestItem]> quests;
+    in property <[AchievementItem]> achievements;
+    in property <int> unlocked-count: 0;
+    in property <int> total-achievements: 25;
+
+    content-width: self.width;
+
+    VerticalLayout {
+        padding: Theme.space-8;
+        spacing: Theme.space-6;
+        alignment: start;
+
+        VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: "Quests & Achievements";
+                color: Theme.text;
+                font-size: Theme.font-page;
+                font-weight: 700;
+            }
+            Text {
+                text: "Daily challenges reset each morning. Achievements track your long-term mastery.";
+                color: Theme.text-muted;
+                font-size: Theme.font-body;
+            }
+        }
+
+        // Daily Quests
+        VerticalLayout {
+            spacing: 10px;
+            Text {
+                text: "Daily Quests";
+                color: Theme.text;
+                font-size: Theme.font-section;
+                font-weight: 600;
+            }
+
+            for q in root.quests : CodiacCard {
+                height: 76px;
+                glow-border: q.completed ? Theme.success.transparentize(0.4) : Theme.border;
+
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: q.title;
+                            color: q.completed ? Theme.success : Theme.text;
+                            font-size: Theme.font-body;
+                            font-weight: 600;
+                        }
+                        CodiacChip {
+                            label: q.completed ? ("Claimed +" + q.reward-xp + " XP") : ("+" + q.reward-xp + " XP");
+                            chip-color: q.completed ? Theme.success : Theme.xp-gold;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 12px;
+                        CodiacProgressBar {
+                            horizontal-stretch: 1;
+                            progress: q.target > 0 ? (q.progress * 1.0) / (q.target * 1.0) : 0.0;
+                            y: (parent.height - self.height) / 2;
+                        }
+                        Text {
+                            text: q.progress + " / " + q.target;
+                            color: Theme.text-muted;
+                            font-size: Theme.font-caption;
+                            font-weight: 600;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Achievements Gallery
+        VerticalLayout {
+            spacing: 12px;
+
+            HorizontalLayout {
+                alignment: space-between;
+                Text {
+                    text: "Achievements";
+                    color: Theme.text;
+                    font-size: Theme.font-section;
+                    font-weight: 600;
+                }
+                CodiacChip {
+                    label: root.unlocked-count + " / " + root.total-achievements + " unlocked";
+                    chip-color: Theme.xp-gold;
+                }
+            }
+
+            if root.achievements.length == 0 : CodiacEmptyState {
+                illustration: @image-url("../../assets/illustrations/trophy.svg");
+                title: "Your trophy case awaits";
+                subtitle: "Complete tasks and focus sessions to unlock achievements.";
+            }
+
+            for a in root.achievements : CodiacCard {
+                height: 78px;
+                raised: a.unlocked;
+                glow-border: a.unlocked ? Theme.rarity-color(a.rarity).transparentize(0.3) : Theme.border;
+                opacity: a.unlocked ? 1.0 : 0.72;
+
+                HorizontalLayout {
+                    padding: 14px;
+                    spacing: 14px;
+                    alignment: space-between;
+
+                    // Badge icon circle
+                    Rectangle {
+                        width: 44px;
+                        height: 44px;
+                        border-radius: 22px;
+                        background: a.unlocked ? Theme.rarity-color(a.rarity).transparentize(0.8) : Theme.surface-raised;
+                        border-width: 1.5px;
+                        border-color: a.unlocked ? Theme.rarity-color(a.rarity) : Theme.border;
+                        y: (parent.height - self.height) / 2;
+
+                        Image {
+                            source: (a.hidden && !a.unlocked)
+                                  ? @image-url("../../assets/icons/lock.svg")
+                                  : @image-url("../../assets/icons/trophy.svg");
+                            width: 20px;
+                            height: 20px;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            colorize: a.unlocked ? Theme.rarity-color(a.rarity) : Theme.text-faint;
+                        }
+                    }
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 4px;
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: (a.hidden && !a.unlocked) ? "Hidden Achievement" : a.title;
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                font-weight: 600;
+                            }
+                            CodiacChip {
+                                label: a.rarity-label;
+                                chip-color: Theme.rarity-color(a.rarity);
+                            }
+                        }
+
+                        Text {
+                            text: (a.hidden && !a.unlocked) ? "Keep exploring to discover this achievement." : a.description;
+                            color: Theme.text-muted;
+                            font-size: Theme.font-caption;
+                            overflow: elide;
+                        }
+
+                        if !a.unlocked && !a.hidden && a.target > 1 : CodiacProgressBar {
+                            progress: (a.progress * 1.0) / (a.target * 1.0);
+                            bar-height: 4px;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 4px;
+                        CodiacChip {
+                            label: "+" + a.xp-reward + " XP";
+                            chip-color: a.unlocked ? Theme.success : Theme.xp-gold;
+                        }
+                        if a.unlocked : Text {
+                            text: a.unlocked-label;
+                            color: Theme.text-faint;
+                            font-size: 10px * Theme.text-scale;
+                            horizontal-alignment: right;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

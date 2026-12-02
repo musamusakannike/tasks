@@ -1,0 +1,307 @@
+import { Theme } from "../theme.slint";
+import { ParsedChip, ProjectItem, TaskItem } from "../types.slint";
+import { CodiacButton, CodiacCard, CodiacChip, CodiacEmptyState, CodiacTextField } from "../components/primitives.slint";
+import { QuickAddBar } from "../components/quick_add.slint";
+import { TaskRow } from "../components/task_row.slint";
+
+// Upcoming View (grouped by day)
+export component UpcomingScreen inherits Flickable {
+    in property <[TaskItem]> tasks;
+    in property <string> selected-task-id: "";
+
+    callback toggle-task(string);
+    callback select-task(string);
+    callback start-focus(string);
+    callback move-task-up(string);
+    callback move-task-down(string);
+    callback delete-task(string);
+
+    content-width: self.width;
+
+    VerticalLayout {
+        padding: Theme.space-8;
+        spacing: Theme.space-5;
+        alignment: start;
+
+        VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: "Upcoming";
+                color: Theme.text;
+                font-size: Theme.font-page;
+                font-weight: 700;
+            }
+            Text {
+                text: "Scheduled tasks grouped by due date.";
+                color: Theme.text-muted;
+                font-size: Theme.font-body;
+            }
+        }
+
+        if root.tasks.length == 0 : CodiacEmptyState {
+            illustration: @image-url("../../assets/illustrations/rocket.svg");
+            title: "Clear horizon ahead";
+            subtitle: "No upcoming dated tasks. Use Quick Add with \"tomorrow\", \"fri\", or \"in 3d\" to schedule.";
+        }
+
+        for t in root.tasks : VerticalLayout {
+            spacing: 6px;
+
+            if t.group-header != "" : Text {
+                text: t.group-header;
+                color: t.is-overdue ? Theme.danger : Theme.accent-end;
+                font-size: Theme.font-body;
+                font-weight: 700;
+            }
+
+            TaskRow {
+                task: t;
+                is-selected: t.id == root.selected-task-id;
+                toggle-complete(id) => { root.toggle-task(id); }
+                select-task(id) => { root.select-task(id); }
+                start-focus(id) => { root.start-focus(id); }
+                move-up(id) => { root.move-task-up(id); }
+                move-down(id) => { root.move-task-down(id); }
+                delete-task(id) => { root.delete-task(id); }
+            }
+        }
+    }
+}
+
+// Projects View (Overview + Selected Project detail)
+export component ProjectsScreen inherits Flickable {
+    in property <[ProjectItem]> projects;
+    in property <string> active-project-id: "";
+    in property <string> active-project-name: "All Projects";
+    in property <[TaskItem]> project-tasks;
+    in property <string> selected-task-id: "";
+    in-out property <string> quick-add-text: "";
+    in property <[ParsedChip]> parsed-chips;
+
+    callback select-project(string);
+    callback new-project();
+    callback delete-project(string);
+    callback quick-add-changed(string);
+    callback quick-add-submit(string);
+    callback toggle-task(string);
+    callback select-task(string);
+    callback start-focus(string);
+    callback move-task-up(string);
+    callback move-task-down(string);
+    callback delete-task(string);
+
+    content-width: self.width;
+
+    VerticalLayout {
+        padding: Theme.space-8;
+        spacing: Theme.space-6;
+        alignment: start;
+
+        HorizontalLayout {
+            alignment: space-between;
+
+            VerticalLayout {
+                spacing: 4px;
+                Text {
+                    text: root.active-project-id == "" ? "Projects" : root.active-project-name;
+                    color: Theme.text;
+                    font-size: Theme.font-page;
+                    font-weight: 700;
+                }
+                Text {
+                    text: root.active-project-id == ""
+                        ? "Organize work into focused spaces."
+                        : "Tasks in this project.";
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                if root.active-project-id != "" : CodiacButton {
+                    label: "All Projects";
+                    variant: "secondary";
+                    clicked => { root.select-project(""); }
+                }
+                if root.active-project-id != "" : CodiacButton {
+                    label: "Delete Project";
+                    variant: "danger";
+                    clicked => { root.delete-project(root.active-project-id); }
+                }
+                CodiacButton {
+                    label: "+ New Project";
+                    clicked => { root.new-project(); }
+                }
+            }
+        }
+
+        // Project cards list when no project selected
+        if root.active-project-id == "" : VerticalLayout {
+            spacing: 10px;
+
+            if root.projects.length == 0 : CodiacEmptyState {
+                illustration: @image-url("../../assets/illustrations/rocket.svg");
+                title: "No projects yet";
+                subtitle: "Create a project to group related tasks, or type #project in Quick Add.";
+                cta-label: "Create Project";
+                cta-clicked => { root.new-project(); }
+            }
+
+            for p in root.projects : CodiacCard {
+                height: 64px;
+                glow-border: p.color.transparentize(0.65);
+
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Rectangle {
+                            width: 12px;
+                            height: 12px;
+                            border-radius: 6px;
+                            background: p.color;
+                            y: (parent.height - self.height) / 2;
+                        }
+                        Text {
+                            text: p.name;
+                            color: Theme.text;
+                            font-size: Theme.font-body-lg;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    CodiacChip {
+                        label: p.open-count + " open";
+                        chip-color: p.color;
+                        y: (parent.height - self.height) / 2;
+                    }
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.select-project(p.id); }
+                }
+            }
+        }
+
+        // Tasks inside selected project
+        if root.active-project-id != "" : VerticalLayout {
+            spacing: 12px;
+
+            QuickAddBar {
+                text <=> root.quick-add-text;
+                parsed-chips: root.parsed-chips;
+                placeholder: "Add task to " + root.active-project-name + "...";
+                text-changed(v) => { root.quick-add-changed(v); }
+                submit(v) => { root.quick-add-submit(v); }
+            }
+
+            if root.project-tasks.length == 0 : CodiacEmptyState {
+                illustration: @image-url("../../assets/illustrations/rocket.svg");
+                title: "Empty project";
+                subtitle: "Add your first task above to get started.";
+            }
+
+            for t in root.project-tasks : TaskRow {
+                task: t;
+                is-selected: t.id == root.selected-task-id;
+                toggle-complete(id) => { root.toggle-task(id); }
+                select-task(id) => { root.select-task(id); }
+                start-focus(id) => { root.start-focus(id); }
+                move-up(id) => { root.move-task-up(id); }
+                move-down(id) => { root.move-task-down(id); }
+                delete-task(id) => { root.delete-task(id); }
+            }
+        }
+    }
+}
+
+// All / Completed + Search View (Cmd+F)
+export component AllTasksScreen inherits Flickable {
+    in property <[TaskItem]> tasks;
+    in property <string> selected-task-id: "";
+    in-out property <string> search-query: "";
+    in-out property <int> filter-mode: 0; // 0=All, 1=Open, 2=Completed
+
+    callback search-changed(string, int);
+    callback toggle-task(string);
+    callback select-task(string);
+    callback start-focus(string);
+    callback move-task-up(string);
+    callback move-task-down(string);
+    callback delete-task(string);
+
+    public function focus-search() {
+        search-field.focus-input();
+    }
+
+    content-width: self.width;
+
+    VerticalLayout {
+        padding: Theme.space-8;
+        spacing: Theme.space-5;
+        alignment: start;
+
+        HorizontalLayout {
+            alignment: space-between;
+            Text {
+                text: "All Tasks";
+                color: Theme.text;
+                font-size: Theme.font-page;
+                font-weight: 700;
+            }
+
+            HorizontalLayout {
+                spacing: 6px;
+                CodiacButton {
+                    label: "All";
+                    variant: root.filter-mode == 0 ? "primary" : "secondary";
+                    compact: true;
+                    clicked => { root.filter-mode = 0; root.search-changed(root.search-query, 0); }
+                }
+                CodiacButton {
+                    label: "Open";
+                    variant: root.filter-mode == 1 ? "primary" : "secondary";
+                    compact: true;
+                    clicked => { root.filter-mode = 1; root.search-changed(root.search-query, 1); }
+                }
+                CodiacButton {
+                    label: "Completed";
+                    variant: root.filter-mode == 2 ? "primary" : "secondary";
+                    compact: true;
+                    clicked => { root.filter-mode = 2; root.search-changed(root.search-query, 2); }
+                }
+            }
+        }
+
+        search-field := CodiacTextField {
+            text <=> root.search-query;
+            placeholder: "Search tasks, notes, or projects... (Cmd+F)";
+            has-icon: true;
+            icon: @image-url("../../assets/icons/search.svg");
+            edited(v) => { root.search-changed(v, root.filter-mode); }
+        }
+
+        if root.tasks.length == 0 : CodiacEmptyState {
+            illustration: @image-url("../../assets/illustrations/rocket.svg");
+            title: "No matching tasks";
+            subtitle: "Try adjusting your search or filter.";
+        }
+
+        for t in root.tasks : TaskRow {
+            task: t;
+            is-selected: t.id == root.selected-task-id;
+            toggle-complete(id) => { root.toggle-task(id); }
+            select-task(id) => { root.select-task(id); }
+            start-focus(id) => { root.start-focus(id); }
+            move-up(id) => { root.move-task-up(id); }
+            move-down(id) => { root.move-task-down(id); }
+            delete-task(id) => { root.delete-task(id); }
+        }
+    }
+}
