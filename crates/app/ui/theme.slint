@@ -1,0 +1,112 @@
+// Design tokens for Codiac Tasks ("deep space, calm focus")
+// All colours, typography, spacing, radii, and motion live here.
+
+import "../assets/fonts/Inter-Regular.ttf";
+import "../assets/fonts/Inter-Medium.ttf";
+import "../assets/fonts/Inter-SemiBold.ttf";
+import "../assets/fonts/Inter-Bold.ttf";
+
+export global Theme {
+    // Theme controls
+    in-out property <bool> dark-mode: true;
+    in-out property <int> accent-preset: 0; // 0: Cosmic, 1: Aurora, 2: Solar, 3: Nebula
+    in-out property <float> text-scale: 1.0; // 0.9, 1.0, 1.1, 1.25
+    in-out property <bool> reduce-motion: false;
+
+    // Surface & background tokens
+    out property <color> bg: dark-mode ? #0B0D17 : #F6F7FB;
+    out property <color> surface: dark-mode ? #12162A : #FFFFFF;
+    out property <color> surface-raised: dark-mode ? #1A1F3A : #F0F2FA;
+    out property <color> surface-hover: dark-mode ? #22284A : #E6EAF6;
+    out property <color> surface-glass: dark-mode ? #12162AD9 : #FFFFFFE6;
+    out property <color> border: dark-mode ? #FFFFFF14 : #14172B14;
+    out property <color> border-strong: dark-mode ? #FFFFFF24 : #14172B26;
+    out property <color> shadow-color: dark-mode ? #00000055 : #14172B1A;
+    out property <color> overlay-scrim: dark-mode ? #050711CC : #14172B88;
+
+    // Text tokens
+    out property <color> text: dark-mode ? #E8EAF6 : #14172B;
+    out property <color> text-muted: dark-mode ? #8B90B0 : #5B6082;
+    out property <color> text-faint: dark-mode ? #5B6082 : #8B90B0;
+    out property <color> text-on-accent: #FFFFFF;
+
+    // Accent palette (deeper in light mode for WCAG AA contrast)
+    out property <color> accent-start: accent-preset == 1 ? (dark-mode ? #10B981 : #059669)
+                                     : accent-preset == 2 ? (dark-mode ? #F59E0B : #D97706)
+                                     : accent-preset == 3 ? (dark-mode ? #EC4899 : #DB2777)
+                                     : (dark-mode ? #7C5CFF : #6344E8);
+
+    out property <color> accent-end:   accent-preset == 1 ? (dark-mode ? #38BDF8 : #0284C7)
+                                     : accent-preset == 2 ? (dark-mode ? #F43F5E : #E11D48)
+                                     : accent-preset == 3 ? (dark-mode ? #8B5CF6 : #7C3AED)
+                                     : (dark-mode ? #22D3EE : #0891B2);
+
+    out property <brush> accent-gradient: @linear-gradient(135deg, accent-start 0%, accent-end 100%);
+    out property <color> accent-soft: accent-start.transparentize(0.84);
+
+    // Semantic colours
+    out property <color> xp-gold: dark-mode ? #FFC857 : #D97706;
+    out property <color> xp-gold-soft: xp-gold.transparentize(0.84);
+    out property <color> success: dark-mode ? #34D399 : #059669;
+    out property <color> success-soft: success.transparentize(0.84);
+    out property <color> warning: dark-mode ? #FBBF24 : #D97706;
+    out property <color> warning-soft: warning.transparentize(0.84);
+    out property <color> danger: dark-mode ? #F87171 : #DC2626;
+    out property <color> danger-soft: danger.transparentize(0.84);
+
+    // Priority colours
+    out property <color> p1: dark-mode ? #F87171 : #DC2626;
+    out property <color> p2: dark-mode ? #FB923C : #EA580C;
+    out property <color> p3: dark-mode ? #60A5FA : #2563EB;
+    out property <color> p4: dark-mode ? #94A3B8 : #64748B;
+
+    // Rarity colours (achievements)
+    out property <color> rarity-common: dark-mode ? #94A3B8 : #64748B;
+    out property <color> rarity-rare: dark-mode ? #60A5FA : #2563EB;
+    out property <color> rarity-epic: dark-mode ? #A78BFA : #7C3AED;
+    out property <color> rarity-legendary: dark-mode ? #FFC857 : #D97706;
+
+    // Typography
+    out property <string> font-family: "Inter";
+    out property <length> font-caption: 12px * text-scale;
+    out property <length> font-body: 14px * text-scale;
+    out property <length> font-body-lg: 16px * text-scale;
+    out property <length> font-section: 20px * text-scale;
+    out property <length> font-page: 28px * text-scale;
+    out property <length> font-level: 40px * text-scale;
+
+    // Spacing (4px grid)
+    out property <length> space-1: 4px;
+    out property <length> space-2: 8px;
+    out property <length> space-3: 12px;
+    out property <length> space-4: 16px;
+    out property <length> space-5: 20px;
+    out property <length> space-6: 24px;
+    out property <length> space-8: 32px;
+
+    // Radii
+    out property <length> radius-sm: 8px;
+    out property <length> radius-control: 12px;
+    out property <length> radius-card: 16px;
+    out property <length> radius-pill: 999px;
+
+    // Motion durations (gated by reduce-motion)
+    out property <duration> anim-fast: reduce-motion ? 0ms : 120ms;
+    out property <duration> anim-base: reduce-motion ? 0ms : 200ms;
+    out property <duration> anim-panel: reduce-motion ? 0ms : 320ms;
+
+    // Priority helper
+    public pure function priority-color(priority: int) -> color {
+        if priority == 1 { return p1; }
+        if priority == 2 { return p2; }
+        if priority == 3 { return p3; }
+        return p4;
+    }
+
+    public pure function rarity-color(rarity: int) -> color {
+        if rarity == 1 { return rarity-rare; }
+        if rarity == 2 { return rarity-epic; }
+        if rarity == 3 { return rarity-legendary; }
+        return rarity-common;
+    }
+}

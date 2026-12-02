@@ -1,0 +1,33 @@
+import { Theme } from "theme.slint";
+
+export { Theme }
+
+export component AppWindow inherits Window {
+    title: "Codiac Tasks";
+    min-width: 960px;
+    min-height: 620px;
+    preferred-width: 1180px;
+    preferred-height: 760px;
+    background: Theme.bg;
+    default-font-family: Theme.font-family;
+
+    VerticalLayout {
+        alignment: center;
+        spacing: Theme.space-4;
+
+        Text {
+            text: "Codiac Tasks";
+            color: Theme.text;
+            font-size: Theme.font-page;
+            font-weight: 700;
+            horizontal-alignment: center;
+        }
+
+        Text {
+            text: "Deep space, calm focus.";
+            color: Theme.text-muted;
+            font-size: Theme.font-body;
+            horizontal-alignment: center;
+        }
+    }
+}

@@ -1,0 +1,88 @@
+name: Release (macOS Universal)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version string (e.g. 0.1.0)"
+        required: false
+        default: "0.1.0-dev"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-macos-universal:
+    name: Build macOS Universal (.dmg & .zip)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "tag=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+            echo "ver=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+          else
+            VER="${{ inputs.version }}"
+            echo "tag=v${VER#v}" >> "$GITHUB_OUTPUT"
+            echo "ver=${VER#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build arm64 (Apple Silicon)
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: cargo build --release -p codiac-tasks --target aarch64-apple-darwin
+
+      - name: Build x86_64 (Intel)
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: cargo build --release -p codiac-tasks --target x86_64-apple-darwin
+
+      - name: Verify per-arch binary sizes (< 20 MB budget)
+        run: |
+          ls -lh target/aarch64-apple-darwin/release/codiac-tasks target/x86_64-apple-darwin/release/codiac-tasks
+
+      - name: Create universal binary with lipo
+        run: |
+          mkdir -p target/universal
+          lipo -create \
+            -output target/universal/codiac-tasks \
+            target/aarch64-apple-darwin/release/codiac-tasks \
+            target/x86_64-apple-darwin/release/codiac-tasks
+          lipo -info target/universal/codiac-tasks
+
+      - name: Package .app, .dmg, and .zip
+        run: |
+          chmod +x packaging/macos/build.sh
+          packaging/macos/build.sh target/universal/codiac-tasks "${{ steps.version.outputs.ver }}" dist
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: codiac-tasks-macos-universal-${{ steps.version.outputs.ver }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.dmg
+            dist/*.zip

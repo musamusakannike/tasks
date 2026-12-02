@@ -1,0 +1,11 @@
+/target
+**/*.rs.bk
+*.pdb
+.DS_Store
+*.dmg
+*.zip
+*.app
+*.sqlite
+*.db
+*.db-wal
+*.db-shm
